@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Phones: swipe to change channel.** While watching Live TV full screen, swipe up or down to go
+  to the previous or next channel.
+
 ## 0.12.4
 
 - **You can always see where the remote is.** Some lists and settings — the channel groups, TV
