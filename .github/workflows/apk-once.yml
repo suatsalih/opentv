@@ -1,0 +1,24 @@
+# Temporary: builds a test APK for this branch only. Remove before merging.
+name: Test APK
+on:
+  push:
+    branches: ['claude/quality-banner']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew testGithubDebugUnitTest lintGithubDebug assembleGithubDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opentv-github-debug-apk
+          path: app/build/outputs/apk/github/debug/*.apk
+          retention-days: 1
+          if-no-files-found: error
