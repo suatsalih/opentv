@@ -17,6 +17,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,6 +109,7 @@ import app.opentv.ui.RecordingBackgroundDialog
 import app.opentv.ui.RecordingBackgroundPrompt
 import app.opentv.ui.theme.Button
 import coil.compose.AsyncImage
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -398,6 +400,21 @@ fun PlayerScreen(
             .focusable()
             .pointerInput(Unit) {
                 detectTapGestures { if (controlsVisible) controlsVisible = false else reveal() }
+            }
+            // Touch screens: swipe up/down changes channel, matching the remote's up/down keys.
+            // One channel per swipe, and never while the channel list or a picker is open.
+            .pointerInput(Unit) {
+                val threshold = SWIPE_ZAP_THRESHOLD.toPx()
+                var dragged = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { dragged = 0f },
+                    onDragEnd = {
+                        if (!channelListVisible && panel == Panel.NONE && abs(dragged) >= threshold) {
+                            zapBy(if (dragged < 0) -1 else 1)
+                            reveal()
+                        }
+                    },
+                ) { _, amount -> dragged += amount }
             },
     ) {
         AndroidView(
@@ -900,6 +917,7 @@ private fun BarChip(
 }
 
 private const val CONTROLS_TIMEOUT_MILLIS = 5_000L
+private val SWIPE_ZAP_THRESHOLD = 64.dp
 private const val NUMBER_ENTRY_TIMEOUT_MILLIS = 2_000L
 
 /** Maps a remote's number keys (top row and numeric keypad) to a digit, or null for other keys. */
