@@ -221,15 +221,19 @@ class PlayerController(
         .setTrackSelector(trackSelector)
         .setLoadControl(
             DefaultLoadControl.Builder()
+                // Memory is capped to what this device can spare. Below the minimum duration,
+                // loading carries on whatever the cap says, so a full buffer of rewind history
+                // can never starve playback.
+                .setTargetBufferBytes(
+                    (Runtime.getRuntime().maxMemory() / 4)
+                        .coerceIn(MIN_BUFFER_BYTES, MAX_BUFFER_BYTES).toInt(),
+                )
+                .setPrioritizeTimeOverSizeThresholds(true)
                 .setBufferDurationsMs(
-                    // Minimum and maximum are equal on purpose: the connection is then read
-                    // steadily instead of going quiet for long spells, which some IPTV servers
-                    // answer by dropping it. Memory stays capped by the default byte target.
                     when {
                         preview -> PREVIEW_BUFFER_MILLIS
-                        dvr -> DVR_BUFFER_MILLIS
                         liveRecording -> LIVE_REC_MIN_BUFFER_MILLIS
-                        else -> BUFFER_MILLIS
+                        else -> MIN_BUFFER_MILLIS
                     },
                     when {
                         preview -> PREVIEW_BUFFER_MILLIS
@@ -542,22 +546,25 @@ class PlayerController(
          * Start after a short cushion so zapping feels quick, but rebuild a deeper one after a
          * rebuffer so a struggling source doesn't stutter on and off.
          */
+        const val MIN_BUFFER_MILLIS = 15_000
         const val BUFFER_MILLIS = 50_000
-        const val BUFFER_FOR_PLAYBACK_MILLIS = 1_500
-        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MILLIS = 4_000
+        const val BUFFER_FOR_PLAYBACK_MILLIS = 2_500
+        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MILLIS = 5_000
+        const val MIN_BUFFER_BYTES = 32L * 1024 * 1024
+        const val MAX_BUFFER_BYTES = 96L * 1024 * 1024
 
         const val WATCHDOG_TICK_MILLIS = 1_000L
-        const val STARTUP_STALL_MILLIS = 15_000L
-        const val REBUFFER_STALL_MILLIS = 10_000L
-        const val HARD_STALL_MILLIS = 30_000L
-        const val MAX_STALL_RECONNECTS = 1
+        const val STARTUP_STALL_MILLIS = 20_000L
+        const val REBUFFER_STALL_MILLIS = 12_000L
+        const val HARD_STALL_MILLIS = 45_000L
+        const val MAX_STALL_RECONNECTS = 3
         const val MAX_LIVE_WINDOW_RECOVERIES = 3
 
-        // DVR mode (pause & rewind live TV): keep a couple of minutes behind the live edge to seek
-        // into, and let the forward buffer grow to match so a pause of up to a couple of minutes
+        // DVR mode (pause & rewind live TV): keep about a minute behind the live edge to seek
+        // into, and let the forward buffer grow to match so a pause of up to a minute
         // resumes cleanly. Deliberately bounded — this is memory the box has to find.
-        const val DVR_BACK_BUFFER_MILLIS = 120_000
-        const val DVR_BUFFER_MILLIS = 120_000
+        const val DVR_BACK_BUFFER_MILLIS = 60_000
+        const val DVR_BUFFER_MILLIS = 60_000
 
         // Watch-while-recording: hold playback a cushion *behind* the file's growing edge rather than
         // right on it. IPTV sources arrive in bursts, so a shallow buffer drains to nothing between

@@ -11,6 +11,8 @@
 - **New app icon**, TV banner and themed-icon support.
 - **Faster zapping.** A single channel up/down press tunes straight away, playback starts after a
   shorter buffer, and recently viewed groups show their channels right away.
+- **Steadier playback.** Buffer memory is capped to suit the device and a stalled stream is retried
+  more patiently. Pause and rewind on live TV now keeps about one minute.
 - **Fewer freezes.** A stalled stream reconnects by itself, and if a channel still won't play,
   OpenTV tries another quality or provider copy and tells you.
 - Films that drop mid-way resume from where they stopped.
