@@ -72,7 +72,7 @@ jobs:
           {
             echo ""
             echo "---"
-            echo "Source code only. OpenTV is available on Google Play: https://play.google.com/store/apps/details?id=io.github.suatsalih.opentv"
+            echo "Source code only. See the README to build OpenTV yourself."
           } >> release-notes.md
 
       - name: Publish release
