@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Channels whose sound the device can't decode (for example AC-3) are no longer silent.
 - A `get.php` playlist link is now added as the Xtream account behind it, so movies and series load.
 - Large catalogues are read one entry at a time, using much less memory.
 - **Nothing is cut off.** Long text shrinks to fit, then scrolls; player buttons wrap onto a new line.

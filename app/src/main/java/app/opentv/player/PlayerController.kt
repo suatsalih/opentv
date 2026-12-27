@@ -210,8 +210,11 @@ class PlayerController(
 
     val player: ExoPlayer = ExoPlayer.Builder(
         context,
-        // If the preferred hardware decoder fails to start, try the device's next one.
-        DefaultRenderersFactory(context).setEnableDecoderFallback(true),
+        // If the preferred hardware decoder fails to start, try the device's next one. FFmpeg is
+        // there for sound the device cannot decode itself, which would otherwise play silent.
+        DefaultRenderersFactory(context)
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
     )
         .setSeekBackIncrementMs(SEEK_INCREMENT_MILLIS)
         .setSeekForwardIncrementMs(SEEK_INCREMENT_MILLIS)
