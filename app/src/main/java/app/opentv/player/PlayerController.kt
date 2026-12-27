@@ -313,6 +313,7 @@ class PlayerController(
                 override fun onPlayerError(error: PlaybackException) {
                     // A switch is already on its way: this error belongs to the stream being left.
                     if (switchJob?.isActive == true) return
+                    noVideoJob?.cancel()
                     // Falling out of the live window is not a fault: rejoin at the live edge.
                     if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW &&
                         liveWindowRecoveries < MAX_LIVE_WINDOW_RECOVERIES
@@ -367,6 +368,7 @@ class PlayerController(
 
     /** One reconnect, then give up on this copy so the screen can try another. */
     private fun onStall(request: Request) {
+        noVideoJob?.cancel()
         if (current != request) return
         stalls++
         if (stalls <= MAX_STALL_RECONNECTS) {
@@ -599,6 +601,18 @@ class PlayerController(
     private fun firstSupportedIndex(group: Tracks.Group): Int {
         for (i in 0 until group.length) if (group.isTrackSupported(i)) return i
         return 0
+    }
+
+    /**
+     * Closes the connection but keeps the item and position, so prepare() carries on from there.
+     * Pending retries are cancelled too, or one would reopen the stream in the background.
+     */
+    fun suspendStream() {
+        restartJob?.cancel()
+        stableJob?.cancel()
+        watchdogJob?.cancel()
+        noVideoJob?.cancel()
+        player.stop()
     }
 
     fun stop() {
