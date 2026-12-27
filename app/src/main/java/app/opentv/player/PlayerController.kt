@@ -133,6 +133,7 @@ class PlayerController(
     private var stableJob: Job? = null
     private var watchdogJob: Job? = null
     private var stalls = 0
+    private var recoveries = 0
     private var liveWindowRecoveries = 0
     private var reachedReady = false
     /** Why the latest load failed; written on the loading thread. */
@@ -253,11 +254,19 @@ class PlayerController(
                     },
                 )
                 // Retain the last few minutes so pause/rewind of live TV has something to seek into.
-                .apply { if (dvr) setBackBuffer(DVR_BACK_BUFFER_MILLIS, true) }
+                // Rewind history is held in memory, so a small device gets a shorter one.
+                .apply {
+                    if (dvr) {
+                        val roomy = Runtime.getRuntime().maxMemory() >= ROOMY_HEAP_BYTES
+                        setBackBuffer(if (roomy) DVR_BACK_BUFFER_MILLIS else SMALL_BACK_BUFFER_MILLIS, true)
+                    }
+                }
                 .build(),
         )
         .build()
         .apply {
+            // Stops the box's Wi-Fi and processor dozing off under a stream.
+            setWakeMode(C.WAKE_MODE_NETWORK)
             addListener(object : Player.Listener {
                 override fun onTracksChanged(tracks: Tracks) {
                     _tracks.value = tracks
@@ -276,12 +285,14 @@ class PlayerController(
                         }
                         Player.STATE_READY -> {
                             reachedReady = true
+                            startFreezeWatch()
                             // Only a stream that stays up earns a fresh retry budget; a dead
                             // channel can reach READY for a moment before ending again.
                             stableJob = scope.launch {
                                 delay(STABLE_PLAYBACK_MILLIS)
                                 consecutiveFailures = 0
                                 stalls = 0
+                                recoveries = 0
                                 liveWindowRecoveries = 0
                             }
                             State.Playing(title)
@@ -293,6 +304,8 @@ class PlayerController(
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
+                    // A switch is already on its way: this error belongs to the stream being left.
+                    if (switchJob?.isActive == true) return
                     // Falling out of the live window is not a fault: rejoin at the live edge.
                     if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW &&
                         liveWindowRecoveries < MAX_LIVE_WINDOW_RECOVERIES
@@ -320,6 +333,7 @@ class PlayerController(
                         url = request?.url.orEmpty(),
                         scope = fallbackScopeFor(status ?: lastHttpStatus, serverUnreachable),
                     )
+                    request?.let { recoverLater(it) }
                 }
             })
         }
@@ -349,7 +363,9 @@ class PlayerController(
         if (current != request) return
         stalls++
         if (stalls <= MAX_STALL_RECONNECTS) {
-            start(request, debounce = false, playWhenReady = player.playWhenReady, reconnect = true)
+            _state.value = State.Buffering(request.title, reconnecting = true)
+            player.stop()
+            scheduleRestart(request)
         } else {
             restartJob?.cancel()
             player.stop()
@@ -360,6 +376,43 @@ class PlayerController(
                 url = request.url,
                 scope = fallbackScopeFor(lastHttpStatus, serverUnreachable),
             )
+            recoverLater(request)
+        }
+    }
+
+    /** A live picture that stops moving while the player still says READY is a stall too. */
+    private fun startFreezeWatch() {
+        watchdogJob?.cancel()
+        val request = current ?: return
+        if (!request.isLive || liveRecording) return
+        watchdogJob = scope.launch {
+            var last = -1L
+            var stuck = 0L
+            while (true) {
+                delay(WATCHDOG_TICK_MILLIS)
+                val position = player.currentPosition
+                stuck = if (player.isPlaying && position == last) stuck + WATCHDOG_TICK_MILLIS else 0L
+                last = position
+                if (stuck >= FREEZE_MILLIS) {
+                    onStall(request)
+                    break
+                }
+            }
+        }
+    }
+
+    /**
+     * Live TV never gives up for good. The error stays on screen, and the stream is tried again
+     * after a growing pause until it returns or something else is chosen.
+     */
+    private fun recoverLater(request: Request) {
+        if (!request.isLive) return
+        restartJob?.cancel()
+        recoveries++
+        restartJob = scope.launch {
+            delay((RECOVERY_STEP_MILLIS * recoveries).coerceAtMost(RECOVERY_MAX_MILLIS))
+            if (current != request) return@launch
+            start(request, debounce = false, playWhenReady = player.playWhenReady, reconnect = true)
         }
     }
 
@@ -369,6 +422,7 @@ class PlayerController(
         if (request == null || !request.isLive) return State.Idle
         consecutiveFailures++
         if (consecutiveFailures >= MAX_AUTO_RESTARTS) {
+            recoverLater(request)
             return State.Error(
                 request.title,
                 "The stream ended unexpectedly.",
@@ -405,6 +459,7 @@ class PlayerController(
         stableJob?.cancel()
         consecutiveFailures = 0
         stalls = 0
+        recoveries = 0
         liveWindowRecoveries = 0
         start(request, debounce, playWhenReady)
     }
@@ -558,6 +613,11 @@ class PlayerController(
         const val REBUFFER_STALL_MILLIS = 12_000L
         const val HARD_STALL_MILLIS = 45_000L
         const val MAX_STALL_RECONNECTS = 3
+        const val FREEZE_MILLIS = 10_000L
+        const val RECOVERY_STEP_MILLIS = 10_000L
+        const val RECOVERY_MAX_MILLIS = 30_000L
+        const val ROOMY_HEAP_BYTES = 384L * 1024 * 1024
+        const val SMALL_BACK_BUFFER_MILLIS = 20_000
         const val MAX_LIVE_WINDOW_RECOVERIES = 3
 
         // DVR mode (pause & rewind live TV): keep about a minute behind the live edge to seek

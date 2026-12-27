@@ -11,6 +11,8 @@
 - **New app icon**, TV banner and themed-icon support.
 - **Faster zapping.** A single channel up/down press tunes straight away, playback starts after a
   shorter buffer, and recently viewed groups show their channels right away.
+- **Live TV keeps trying.** A frozen picture is spotted and reopened, and after an error the
+  channel is retried until it returns.
 - **Steadier playback.** Buffer memory is capped to suit the device and a stalled stream is retried
   more patiently. Pause and rewind on live TV now keeps about one minute.
 - **Fewer freezes.** A stalled stream reconnects by itself, and if a channel still won't play,
