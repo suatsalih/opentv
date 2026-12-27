@@ -25,17 +25,13 @@ import app.opentv.data.parser.ChannelNameNormalizer
  */
 object EpgMatcher {
 
-    /** One guide channel, pre-normalised. */
-    data class Alias(
-        val epgId: String,
-        /** Normalised display-name or id: `bbcone`, `bbc1uk`. */
-        val key: String,
-    )
-
     class Index internal constructor(
         private val exact: Map<String, String>,
-        private val sortedKeys: List<Alias>,
+        /** Every guide key → its epg id, or null when the key names more than one channel. */
+        private val byKey: Map<String, String?>,
     ) {
+        private val sortedKeys: List<String> = byKey.keys.sorted()
+
         /** Returns the epg id for a provider channel's group key, or null. */
         fun match(groupKey: String): String? {
             if (groupKey.length < MIN_KEY_LENGTH) return null
@@ -46,15 +42,24 @@ object EpgMatcher {
             // ("skysportsmainevent" vs "skysportsmainevt"; "bbcone" vs "bbconelondon").
             // Only accepted when every candidate agrees on a single epg id.
             var found: String? = null
-            for (alias in sortedKeys) {
-                val hit = (alias.key.length >= MIN_KEY_LENGTH) &&
-                    (alias.key.startsWith(groupKey) || groupKey.startsWith(alias.key))
-                if (!hit) continue
-                if (found == null) {
-                    found = alias.epgId
-                } else if (found != alias.epgId) {
-                    return null // ambiguous — refuse to guess
-                }
+
+            // Guide keys that are a prefix of the provider key: look each prefix up.
+            for (length in MIN_KEY_LENGTH..groupKey.length) {
+                val prefix = groupKey.substring(0, length)
+                if (!byKey.containsKey(prefix)) continue
+                val epgId = byKey[prefix] ?: return null
+                if (found != null && found != epgId) return null // ambiguous — refuse to guess
+                found = epgId
+            }
+
+            // Guide keys that extend the provider key: one contiguous run of the sorted keys.
+            val at = sortedKeys.binarySearch(groupKey)
+            var i = if (at >= 0) at else -at - 1
+            while (i < sortedKeys.size && sortedKeys[i].startsWith(groupKey)) {
+                val epgId = byKey[sortedKeys[i]] ?: return null
+                if (found != null && found != epgId) return null
+                found = epgId
+                i++
             }
             return found
         }
@@ -70,7 +75,6 @@ object EpgMatcher {
     fun buildIndex(aliases: Iterable<Pair<String, String>>): Index {
         val exact = HashMap<String, String>()
         val ambiguous = HashSet<String>()
-        val all = ArrayList<Alias>()
 
         for ((epgId, name) in aliases) {
             for (candidate in listOf(name, epgId)) {
@@ -79,7 +83,6 @@ object EpgMatcher {
                 // provider's 'BBC ONE EAST'. normalize() strips the quality token.
                 val key = ChannelNameNormalizer.normalize(candidate).groupKey
                 if (key.length < MIN_KEY_LENGTH) continue
-                all += Alias(epgId, key)
                 val existing = exact.putIfAbsent(key, epgId)
                 if (existing != null && existing != epgId) {
                     // Two different guide channels normalise to the same key. Neither can
@@ -88,9 +91,13 @@ object EpgMatcher {
                 }
             }
         }
-        ambiguous.forEach(exact::remove)
+        val byKey = HashMap<String, String?>(exact)
+        ambiguous.forEach {
+            exact.remove(it)
+            byKey[it] = null
+        }
 
-        return Index(exact, all)
+        return Index(exact, byKey)
     }
 
     /**

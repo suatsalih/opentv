@@ -147,7 +147,8 @@ fun HomeScreen(
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     // Recording from the guide: what's capturing now, and a scope to kick a capture off.
-    val activeRecordings by graph.recordingRepository.observeActive().collectAsState(initial = emptyList())
+    val activeRecordings by remember { graph.recordingRepository.observeActive() }
+        .collectAsState(initial = emptyList())
     val recordScope = rememberCoroutineScope()
     // The programme the user pressed OK on in the grid — drives the per-programme record menu.
     var recordTarget by remember { mutableStateOf<Pair<ChannelsViewModel.Row, Programme>?>(null) }
@@ -209,7 +210,7 @@ fun HomeScreen(
     // once — the thing that used to lock up cheap sticks.
     val previewScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val previewController = remember {
-        PlayerController(context, previewScope, graph.httpClient, subtitlesEnabled = false, preview = true)
+        PlayerController(context, previewScope, graph.streamingHttpClient, subtitlesEnabled = false, preview = true)
             .also { it.player.volume = 0f }
     }
     DisposableEffect(Unit) {
@@ -452,6 +453,7 @@ fun HomeScreen(
                 if (channelLayout == AppSettings.ChannelLayout.LIST) {
                     ChannelList(
                         rows = rows,
+                        nowMillis = nowMillis,
                         selectedKey = highlightedRow?.key,
                         onSelectRow = { row -> channelMenu = row },
                         onFocusRow = onFocusChannel,
@@ -463,6 +465,7 @@ fun HomeScreen(
                     GuideGrid(
                         rows = rows,
                         windowStartMillis = windowStart,
+                        nowMillis = nowMillis,
                         dayOffset = guideDayOffset,
                         selectedKey = highlightedRow?.key,
                         // OK on a channel opens its menu: Watch, Record now, Schedule a later show,

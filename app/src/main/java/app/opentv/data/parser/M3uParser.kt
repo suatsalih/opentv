@@ -39,6 +39,7 @@ object M3uParser {
     fun parse(reader: BufferedReader, sourceId: Long): Result {
         val channels = ArrayList<Channel>()
         val seenStreamIds = HashSet<String>()
+        val firstUrlById = HashMap<String, String>()
         var declaredEpgUrl: String? = null
         var skipped = 0
 
@@ -76,14 +77,18 @@ object M3uParser {
                         skipped++
                     } else {
                         val attributes = pendingAttributes
-                        val streamId = attributes["tvg-id"]
+                        val baseId = attributes["tvg-id"]
                             ?.takeIf { it.isNotBlank() }
                             ?.let { "tvg:$it" }
                             ?: "url:${stableHash(line)}"
 
-                        // Providers repeat the same tvg-id across quality variants. Keep the
-                        // first and drop later duplicates rather than letting them collide on
-                        // the unique index and abort the whole import.
+                        // Providers repeat the same tvg-id across quality variants. The first
+                        // keeps the plain id; later ones with another URL get a URL-suffixed id,
+                        // so they survive without colliding on the unique index. Exact repeats
+                        // are dropped.
+                        val firstUrl = firstUrlById.getOrPut(baseId) { line }
+                        val streamId =
+                            if (firstUrl == line) baseId else "$baseId#${stableHash(line)}"
                         if (seenStreamIds.add(streamId)) {
                             channels += Channel(
                                 sourceId = sourceId,

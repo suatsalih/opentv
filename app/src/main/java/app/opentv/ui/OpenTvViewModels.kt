@@ -39,6 +39,7 @@ import app.opentv.sync.SyncServer
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.FlowPreview
 import android.util.Log
 import app.opentv.core.StatusBus
@@ -48,6 +49,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.debounce
@@ -60,6 +64,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * View models for the whole app.
@@ -246,7 +251,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
             // on their own (cardiodoc's "keep sources separate"); null folds across every provider.
             val scoped = if (sourceId == null) raw else raw.filter { it.sourceId == sourceId }
             foldCategories(scoped)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * Folds codec-split provider categories into one logical [CategoryGroup] each — 'UK| GENERAL
@@ -362,6 +367,13 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
             .flatMapLatest { windowStart ->
                 graph.epgRepository
                     .observeWindow(windowStart, windowStart + GUIDE_LOOKAHEAD_MILLIS)
+                    // An EPG sync writes in many batches. Take the first result at once, then only
+                    // the latest every few seconds, so the guide isn't rebuilt for each batch.
+                    .conflate()
+                    .transform {
+                        emit(it)
+                        delay(GUIDE_REBUILD_INTERVAL_MILLIS)
+                    }
                     .map { programmes -> programmes.groupBy { it.epgChannelId } }
             }
             .flowOn(Dispatchers.Default)
@@ -593,7 +605,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         ) { raw, sourceId ->
             val scoped = if (sourceId == null) raw else raw.filter { it.sourceId == sourceId }
             foldCategories(scoped)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * Channels in the selected manager category (and source), grouped into [Row]s exactly like the
@@ -647,6 +659,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val GUIDE_LOOKAHEAD_MILLIS = 24 * 60 * 60 * 1000L  // a full day fits the grid
+        const val GUIDE_REBUILD_INTERVAL_MILLIS = 5_000L
         const val DAY_MILLIS = 24 * 60 * 60 * 1000L
         const val GUIDE_MAX_DAYS = 6  // browse up to a week out, matching typical XMLTV depth
         const val HALF_HOUR_MILLIS = 30 * 60 * 1000L
@@ -781,12 +794,13 @@ class VodViewModel(app: Application) : AndroidViewModel(app) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val movies: StateFlow<List<Movie>> = movieCategory
-        .flatMapLatest { graph.catalogRepository.observeMovies(it) }
+        // No category = the home rows, which don't read this; don't load the whole library.
+        .flatMapLatest { if (it == null) flowOf(emptyList()) else graph.catalogRepository.observeMovies(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val series: StateFlow<List<Series>> = seriesCategory
-        .flatMapLatest { graph.catalogRepository.observeSeries(it) }
+        .flatMapLatest { if (it == null) flowOf(emptyList()) else graph.catalogRepository.observeSeries(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun selectMovieCategory(id: String?) { movieCategory.value = id }
@@ -837,12 +851,13 @@ class VodViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         // The home feeds are per profile (Recommended) and per catalogue (the genre rows). Rebuild
-        // them when the active profile changes — and once at start. Routed through the guarded
+        // them when the active profile changes; the first build is left to Movies/Shows opening, so
+        // a cold start doesn't read the whole library. Routed through the guarded
         // [loadHomeFeeds] so a profile switch triggers exactly one library scan, and re-opening the
         // tab with the same profile and an unchanged catalogue triggers none. Reads an empty result
         // until a VOD sync has populated the catalogue; [ensureVodLoaded] re-runs it once one has.
         viewModelScope.launch {
-            settings.activeProfileId.collect { loadHomeFeeds() }
+            settings.activeProfileId.drop(1).collect { loadHomeFeeds() }
         }
     }
 
@@ -941,10 +956,12 @@ class VodViewModel(app: Application) : AndroidViewModel(app) {
         _vodLoading.value = true
         val synced = StatusBus.during("Loading movies & shows…") {
             runCatching {
+                var ok = true
                 for (source in graph.sourceRepository.enabled()) {
-                    graph.catalogRepository.syncVod(source, now)
+                    if (!graph.catalogRepository.syncVod(source, now)) ok = false
                 }
-            }.isSuccess
+                ok
+            }.getOrDefault(false)
         }
         _vodLoading.value = false
         // Stamp the cache only when the fetch actually succeeded, so a failed sync retries on the
@@ -1033,9 +1050,17 @@ class VodViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun resumePosition(mediaKey: String): PlaybackPosition? =
         graph.playbackPositions.get(settings.activeProfileId.value, mediaKey)
 
+    @Volatile private var variantCache: Pair<List<Movie>, List<MovieVariantGroup>>? = null
+
+    /** The already-collapsed result for exactly this list, if any. */
+    fun cachedVariants(movies: List<Movie>): List<MovieVariantGroup>? =
+        variantCache?.takeIf { it.first === movies }?.second
+
     /** Collapses quality variants of a movie list for a browse grid. See CatalogRepository.collapseVariants. */
-    fun collapseVariants(movies: List<Movie>): List<MovieVariantGroup> =
-        graph.catalogRepository.collapseVariants(movies)
+    suspend fun collapseVariants(movies: List<Movie>): List<MovieVariantGroup> =
+        cachedVariants(movies)
+            ?: withContext(Dispatchers.Default) { graph.catalogRepository.collapseVariants(movies) }
+                .also { variantCache = movies to it }
 
     /** Star / un-star a whole series. Wraps the series DAO through the shared database — no data-layer change. */
     fun toggleSeriesFavourite(series: Series) {
