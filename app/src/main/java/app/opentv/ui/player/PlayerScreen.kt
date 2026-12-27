@@ -547,7 +547,7 @@ fun PlayerScreen(
                     // Measured resolution first, then what the channel's name claims.
                     val quality = listOfNotNull(
                         videoSize.takeIf { state is PlayerController.State.Playing && it.width > 0 && it.height > 0 }
-                            ?.let { "${it.width}×${it.height}" },
+                            ?.let { "${it.width}×${it.height} (${resolutionName(it.width, it.height)})" },
                         variants.firstOrNull { it.id == currentId }?.qualityLabel?.takeIf { it.isNotEmpty() },
                     ).joinToString(" · ")
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -946,6 +946,19 @@ private fun BarChip(
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = content)
     }
+}
+
+/**
+ * The everyday name for a picture size. Width counts as well as height, so a letterboxed
+ * 1920×800 film still reads as 1080p.
+ */
+private fun resolutionName(width: Int, height: Int): String = when {
+    width >= 7600 || height >= 4000 -> "8K"
+    width >= 3800 || height >= 2000 -> "4K"
+    width >= 2500 || height >= 1400 -> "1440p"
+    width >= 1900 || height >= 1000 -> "1080p"
+    width >= 1260 || height >= 700 -> "720p"
+    else -> "${height}p"
 }
 
 private const val CONTROLS_TIMEOUT_MILLIS = 5_000L
