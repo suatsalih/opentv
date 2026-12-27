@@ -4,6 +4,8 @@
 
 - **Phones: swipe to change channel.** While watching Live TV full screen, swipe up or down to go
   to the previous or next channel.
+- **Stream quality in the player banner.** Shows the resolution actually playing, plus the quality
+  named by your provider.
 
 ## 0.12.4
 

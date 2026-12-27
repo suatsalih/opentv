@@ -91,6 +91,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -152,6 +154,18 @@ fun PlayerScreen(
     }
     val state by controller.state.collectAsState()
     val tracks by controller.tracks.collectAsState()
+    // The resolution actually being decoded, for the banner. A channel's name can promise more
+    // than the stream delivers.
+    var videoSize by remember { mutableStateOf(controller.player.videoSize) }
+    DisposableEffect(controller) {
+        val listener = object : Player.Listener {
+            override fun onVideoSizeChanged(size: VideoSize) {
+                videoSize = size
+            }
+        }
+        controller.player.addListener(listener)
+        onDispose { controller.player.removeListener(listener) }
+    }
     // What's recording right now, so the Record button can show as armed for this channel.
     val activeRecordings by graph.recordingRepository.observeActive().collectAsState(initial = emptyList())
 
@@ -530,13 +544,31 @@ fun PlayerScreen(
                 }
 
                 if (channelTitle.isNotEmpty()) {
-                    Text(
-                        channelTitle,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // Measured resolution first, then what the channel's name claims.
+                    val quality = listOfNotNull(
+                        videoSize.takeIf { state is PlayerController.State.Playing && it.width > 0 && it.height > 0 }
+                            ?.let { "${it.width}×${it.height} (${resolutionName(it.width, it.height)})" },
+                        variants.firstOrNull { it.id == currentId }?.qualityLabel?.takeIf { it.isNotEmpty() },
+                    ).joinToString(" · ")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            channelTitle,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (quality.isNotEmpty()) {
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                quality,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = Color.White.copy(alpha = 0.75f),
+                                maxLines = 1,
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(12.dp))
                 }
 
@@ -914,6 +946,19 @@ private fun BarChip(
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = content)
     }
+}
+
+/**
+ * The everyday name for a picture size. Width counts as well as height, so a letterboxed
+ * 1920×800 film still reads as 1080p.
+ */
+private fun resolutionName(width: Int, height: Int): String = when {
+    width >= 7600 || height >= 4000 -> "8K"
+    width >= 3800 || height >= 2000 -> "4K"
+    width >= 2500 || height >= 1400 -> "1440p"
+    width >= 1900 || height >= 1000 -> "1080p"
+    width >= 1260 || height >= 700 -> "720p"
+    else -> "${height}p"
 }
 
 private const val CONTROLS_TIMEOUT_MILLIS = 5_000L
