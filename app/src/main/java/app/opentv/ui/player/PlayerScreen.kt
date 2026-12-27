@@ -5,7 +5,6 @@
  */
 package app.opentv.ui.player
 
-import android.content.res.Configuration
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -92,7 +91,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
@@ -397,16 +397,18 @@ fun PlayerScreen(
     // you wanted to dismiss the bar.
     // Phones: turning from landscape to portrait leaves full screen and returns to the guide with
     // its preview. Only the turn counts, so opening a channel while upright stays full screen.
-    // Picture-in-picture reshapes the window too, so it is ignored.
-    val orientation = LocalConfiguration.current.orientation
-    var lastOrientation by remember { mutableIntStateOf(orientation) }
-    LaunchedEffect(orientation) {
+    // The shape is measured from the player itself: the reported orientation goes stale when an
+    // in-app language overrides the configuration. Saveable, so a rebuilt screen still sees the
+    // turn. Picture-in-picture reshapes the window too, so it is ignored.
+    var upright by remember { mutableStateOf<Boolean?>(null) }
+    var wasUpright by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(upright) {
+        val now = upright ?: return@LaunchedEffect
         val pip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
             context.findActivity()?.isInPictureInPictureMode == true
         if (pip) return@LaunchedEffect
-        val turnedUpright = lastOrientation == Configuration.ORIENTATION_LANDSCAPE &&
-            orientation == Configuration.ORIENTATION_PORTRAIT
-        lastOrientation = orientation
+        val turnedUpright = wasUpright == false && now
+        wasUpright = now
         if (turnedUpright) {
             controller.stop()
             onBack()
@@ -449,6 +451,7 @@ fun PlayerScreen(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .onSizeChanged { if (it.width > 0 && it.height > 0) upright = it.height > it.width }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val digit = keyToDigit(event.key)
