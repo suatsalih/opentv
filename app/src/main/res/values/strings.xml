@@ -65,6 +65,7 @@
     <string name="guide_load_failed_desc">Check your provider details and your connection, then try again.</string>
     <string name="guide_edit_provider">Provider setup</string>
     <string name="guide_watch_label">Watch</string>
+    <string name="guide_live_badge" translatable="false">LIVE</string>
     <string name="guide_cd_stop_recording">Stop recording</string>
     <string name="guide_cd_record_now">Record what\'s on now</string>
     <string name="guide_cd_refresh">Refresh</string>

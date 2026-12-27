@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **A new look.** Darker, rounded panels, clearer remote focus, a bigger Live TV preview, a line
+  marking the current time in the guide, a featured title on Movies and Shows, and Settings in cards.
+- **New app icon**, TV banner and themed-icon support.
+- **Faster zapping.** A single channel up/down press tunes straight away, playback starts after a
+  shorter buffer, and recently viewed groups show their channels right away.
+- **Fewer freezes.** A stalled stream reconnects by itself, and if a channel still won't play,
+  OpenTV tries another quality or provider copy and tells you.
+- Films that drop mid-way resume from where they stopped.
+
 - **Phones: turn upright to leave full screen.** Rotating from landscape to portrait during Live TV
   returns to the guide and previews the channel you were watching.
 - A channel that is down now stops retrying after a few goes and shows an error.

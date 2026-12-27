@@ -5,6 +5,9 @@
  */
 package app.opentv.ui.vod
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,7 +33,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -101,6 +104,8 @@ fun MoviesScreen(
     val hasContent = resume.isNotEmpty() || recommended.isNotEmpty() ||
         recentlyAdded.isNotEmpty() || genreRows.isNotEmpty()
 
+    val featured = recommended.firstOrNull() ?: recentlyAdded.firstOrNull()
+
     Column(Modifier.fillMaxSize()) {
         SearchAffordance(onOpenSearch)
         if (sources.size > 1) {
@@ -129,9 +134,22 @@ fun MoviesScreen(
                 }
                 else -> LazyColumn(
                     contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    // Always present, so art that arrives late still appears at the top.
+                    item(key = "hero") {
+                        featured?.let { movie ->
+                            Hero(
+                                title = movie.displayTitle,
+                                imageUrl = movie.backdropUrl ?: movie.posterUrl,
+                                year = movie.year,
+                                rating = movie.rating,
+                                plot = movie.plot,
+                                onClick = { onOpenMovie(movie) },
+                            )
+                        }
+                    }
                     if (resume.isNotEmpty()) item(key = "cw") { ContinueWatchingRow(resume, onResume) }
                     if (recommended.isNotEmpty()) item(key = "rec") {
                         MoviePosterRow(stringResource(R.string.vod_recommended), recommended, onOpenMovie)
@@ -178,6 +196,7 @@ fun SeriesScreen(
     }
 
     var browseCategory by remember { mutableStateOf<String?>(null) }
+    val featured = recentlyAdded.firstOrNull()
 
     val hasContent = resume.isNotEmpty() || recentlyAdded.isNotEmpty() || genreRows.isNotEmpty()
 
@@ -207,9 +226,21 @@ fun SeriesScreen(
                 }
                 else -> LazyColumn(
                     contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    item(key = "hero") {
+                        featured?.let { show ->
+                            Hero(
+                                title = show.displayTitle,
+                                imageUrl = show.backdropUrl ?: show.posterUrl,
+                                year = show.year,
+                                rating = show.rating,
+                                plot = show.plot,
+                                onClick = { onOpenSeries(show) },
+                            )
+                        }
+                    }
                     if (resume.isNotEmpty()) item(key = "cw") { ContinueWatchingRow(resume, onResume) }
                     if (recentlyAdded.isNotEmpty()) item(key = "recent") {
                         SeriesPosterRow(stringResource(R.string.vod_recently_added), recentlyAdded, onOpenSeries)
@@ -219,6 +250,84 @@ fun SeriesScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+// ---- Featured hero -----------------------------------------------------------------------------
+
+/** One wide featured title above the shelves; the whole card opens its detail page. */
+@Composable
+private fun Hero(
+    title: String,
+    imageUrl: String?,
+    year: Int?,
+    rating: Double?,
+    plot: String?,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val height = (LocalConfiguration.current.screenHeightDp * 0.45f).dp.coerceIn(180.dp, 260.dp)
+    val shade = MaterialTheme.colorScheme.background
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(height)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick),
+    ) {
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        // Gradient scrim instead of blur: keeps the text readable and costs almost nothing.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    listOf(shade.copy(alpha = 0.95f), shade.copy(alpha = 0.75f), Color.Transparent),
+                ),
+            ),
+        )
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth(0.65f)
+                .padding(24.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val facts = listOfNotNull(
+                year?.toString(),
+                rating?.takeIf { it > 0.0 }?.let { "★ ${formatRating(it)}" },
+            ).joinToString("  ·  ")
+            if (facts.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text(facts, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            plot?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        // Drawn last so the outline sits above the art.
+        if (focused) {
+            Box(Modifier.fillMaxSize().border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)))
         }
     }
 }
@@ -334,7 +443,7 @@ internal fun SeriesPosterRow(title: String, series: List<Series>, onOpenSeries: 
 internal fun SectionHeader(title: String) {
     Text(
         title,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
@@ -367,7 +476,7 @@ internal fun PosterCard(
             .width(POSTER_WIDTH)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .onFocusChanged { focused = it.isFocused }
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(4.dp),
     ) {
@@ -375,10 +484,10 @@ internal fun PosterCard(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .then(
-                    if (focused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                    if (focused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
                     else Modifier,
                 ),
         ) {
@@ -476,7 +585,7 @@ private fun ResumeCard(item: VodViewModel.ResumeItem, onClick: () -> Unit) {
             .width(190.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .onFocusChanged { focused = it.isFocused }
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(4.dp),
     ) {
@@ -484,10 +593,10 @@ private fun ResumeCard(item: VodViewModel.ResumeItem, onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(107.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .then(
-                    if (focused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp))
+                    if (focused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
                     else Modifier,
                 ),
         ) {
@@ -601,10 +710,10 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
         maxLines = 1,
         modifier = Modifier
             .onFocusChanged { focused = it.isFocused }
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(bg)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
     )
 }
 
@@ -621,7 +730,7 @@ private fun SearchAffordance(onOpenSearch: () -> Unit) {
     Row(
         Modifier
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(
                 if (focused) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.surfaceVariant,
@@ -633,7 +742,7 @@ private fun SearchAffordance(onOpenSearch: () -> Unit) {
     ) {
         val tint = if (focused) MaterialTheme.colorScheme.onPrimary
         else MaterialTheme.colorScheme.onSurfaceVariant
-        Icon(Icons.Filled.Search, contentDescription = null, tint = tint)
+        Icon(Icons.Outlined.Search, contentDescription = null, tint = tint)
         Spacer(Modifier.width(12.dp))
         Text(
             stringResource(R.string.vod_search_hint),

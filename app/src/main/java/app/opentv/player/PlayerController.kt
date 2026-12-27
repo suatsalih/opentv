@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -26,10 +27,13 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.net.ConnectException
+import java.net.UnknownHostException
 import okhttp3.OkHttpClient
 
 /**
@@ -91,10 +95,19 @@ class PlayerController(
 
     sealed interface State {
         data object Idle : State
-        data class Buffering(val title: String) : State
+        /** [reconnecting] is set while a stalled or dropped stream is being reopened. */
+        data class Buffering(val title: String, val reconnecting: Boolean = false) : State
         data class Playing(val title: String) : State
         /** Playback stopped and retries are exhausted. [message] is written for humans. */
-        data class Error(val title: String, val message: String, val canRetry: Boolean) : State
+        data class Error(
+            val title: String,
+            val message: String,
+            val canRetry: Boolean,
+            /** The failed [Request.url], so a screen can tell which tune this belongs to. */
+            val url: String = "",
+            /** Which other copies of the channel could be worth trying. */
+            val scope: FallbackScope = FallbackScope.ANY,
+        ) : State
     }
 
     data class Request(
@@ -104,6 +117,8 @@ class PlayerController(
         /** Live streams are never resumed; VOD is. */
         val startPositionMillis: Long = 0L,
         val isLive: Boolean = true,
+        /** Mints a new address before a reconnect, for providers whose links expire. */
+        val refreshUrl: (suspend () -> String)? = null,
     )
 
     private val _state = MutableStateFlow<State>(State.Idle)
@@ -116,6 +131,13 @@ class PlayerController(
     private var switchJob: Job? = null
     private var restartJob: Job? = null
     private var stableJob: Job? = null
+    private var watchdogJob: Job? = null
+    private var stalls = 0
+    private var liveWindowRecoveries = 0
+    private var reachedReady = false
+    /** Why the latest load failed; written on the loading thread. */
+    @Volatile private var lastHttpStatus: Int? = null
+    @Volatile private var serverUnreachable = false
     private var current: Request? = null
     private var consecutiveFailures = 0
 
@@ -154,6 +176,10 @@ class PlayerController(
             val statusCode =
                 (info.exception as? HttpDataSource.InvalidResponseCodeException)?.responseCode
 
+            lastHttpStatus = statusCode
+            val cause = info.exception.cause
+            serverUnreachable = cause is UnknownHostException || cause is ConnectException
+
             return when (statusCode) {
                 401, 404, 410 -> C_TIME_UNSET
                 403, 405, 429, 500, 502, 503, 504 -> backoffFor(info.errorCount)
@@ -181,7 +207,11 @@ class PlayerController(
             .build()
     }
 
-    val player: ExoPlayer = ExoPlayer.Builder(context)
+    val player: ExoPlayer = ExoPlayer.Builder(
+        context,
+        // If the preferred hardware decoder fails to start, try the device's next one.
+        DefaultRenderersFactory(context).setEnableDecoderFallback(true),
+    )
         .setSeekBackIncrementMs(SEEK_INCREMENT_MILLIS)
         .setSeekForwardIncrementMs(SEEK_INCREMENT_MILLIS)
         .setMediaSourceFactory(
@@ -192,12 +222,20 @@ class PlayerController(
         .setLoadControl(
             DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                    if (preview) PREVIEW_MIN_BUFFER_MILLIS else MIN_BUFFER_MILLIS,
+                    // Minimum and maximum are equal on purpose: the connection is then read
+                    // steadily instead of going quiet for long spells, which some IPTV servers
+                    // answer by dropping it. Memory stays capped by the default byte target.
                     when {
-                        preview -> PREVIEW_MAX_BUFFER_MILLIS
-                        dvr -> DVR_MAX_BUFFER_MILLIS
+                        preview -> PREVIEW_BUFFER_MILLIS
+                        dvr -> DVR_BUFFER_MILLIS
+                        liveRecording -> LIVE_REC_MIN_BUFFER_MILLIS
+                        else -> BUFFER_MILLIS
+                    },
+                    when {
+                        preview -> PREVIEW_BUFFER_MILLIS
+                        dvr -> DVR_BUFFER_MILLIS
                         liveRecording -> LIVE_REC_MAX_BUFFER_MILLIS
-                        else -> MAX_BUFFER_MILLIS
+                        else -> BUFFER_MILLIS
                     },
                     when {
                         preview -> PREVIEW_BUFFER_FOR_PLAYBACK_MILLIS
@@ -224,14 +262,23 @@ class PlayerController(
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     val title = current?.title.orEmpty()
                     stableJob?.cancel()
+                    if (playbackState != Player.STATE_BUFFERING) watchdogJob?.cancel()
                     _state.value = when (playbackState) {
-                        Player.STATE_BUFFERING -> State.Buffering(title)
+                        Player.STATE_BUFFERING -> {
+                            startWatchdog()
+                            val reconnecting =
+                                (_state.value as? State.Buffering)?.reconnecting == true
+                            State.Buffering(title, reconnecting)
+                        }
                         Player.STATE_READY -> {
+                            reachedReady = true
                             // Only a stream that stays up earns a fresh retry budget; a dead
                             // channel can reach READY for a moment before ending again.
                             stableJob = scope.launch {
                                 delay(STABLE_PLAYBACK_MILLIS)
                                 consecutiveFailures = 0
+                                stalls = 0
+                                liveWindowRecoveries = 0
                             }
                             State.Playing(title)
                         }
@@ -242,21 +289,75 @@ class PlayerController(
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
+                    // Falling out of the live window is not a fault: rejoin at the live edge.
+                    if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW &&
+                        liveWindowRecoveries < MAX_LIVE_WINDOW_RECOVERIES
+                    ) {
+                        liveWindowRecoveries++
+                        player.seekToDefaultPosition()
+                        player.prepare()
+                        return
+                    }
                     consecutiveFailures++
                     val request = current
-                    _state.value = State.Error(
-                        title = request?.title.orEmpty(),
-                        message = PlaybackErrors.describe(error),
-                        canRetry = consecutiveFailures < MAX_AUTO_RESTARTS,
-                    )
                     // One silent restart covers the common case of a provider dropping the
                     // connection when another device on the account starts streaming.
                     if (consecutiveFailures < MAX_AUTO_RESTARTS && request != null) {
+                        _state.value = State.Buffering(request.title, reconnecting = true)
                         scheduleRestart(request)
+                        return
                     }
+                    val status =
+                        (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+                    _state.value = State.Error(
+                        title = request?.title.orEmpty(),
+                        message = PlaybackErrors.describe(error),
+                        canRetry = false,
+                        url = request?.url.orEmpty(),
+                        scope = fallbackScopeFor(status ?: lastHttpStatus, serverUnreachable),
+                    )
                 }
             })
         }
+
+    /** Watches a live stream while it buffers, so a silent server cannot freeze the screen. */
+    private fun startWatchdog() {
+        watchdogJob?.cancel()
+        val request = current ?: return
+        if (!request.isLive || liveRecording) return
+        val detector = StallDetector(
+            idleLimitMillis = if (reachedReady) REBUFFER_STALL_MILLIS else STARTUP_STALL_MILLIS,
+            hardLimitMillis = HARD_STALL_MILLIS,
+        )
+        watchdogJob = scope.launch {
+            while (true) {
+                delay(WATCHDOG_TICK_MILLIS)
+                if (detector.sample(WATCHDOG_TICK_MILLIS, player.totalBufferedDuration, player.playWhenReady)) {
+                    onStall(request)
+                    break
+                }
+            }
+        }
+    }
+
+    /** One reconnect, then give up on this copy so the screen can try another. */
+    private fun onStall(request: Request) {
+        if (current != request) return
+        stalls++
+        if (stalls <= MAX_STALL_RECONNECTS) {
+            start(request, debounce = false, playWhenReady = player.playWhenReady, reconnect = true)
+        } else {
+            restartJob?.cancel()
+            player.stop()
+            _state.value = State.Error(
+                title = request.title,
+                message = "The stream stopped sending data.",
+                canRetry = false,
+                url = request.url,
+                scope = fallbackScopeFor(lastHttpStatus, serverUnreachable),
+            )
+        }
+    }
 
     /** A live stream should never end, so restart it (bounded); anything else is just finished. */
     private fun onEnded(): State {
@@ -264,10 +365,15 @@ class PlayerController(
         if (request == null || !request.isLive) return State.Idle
         consecutiveFailures++
         if (consecutiveFailures >= MAX_AUTO_RESTARTS) {
-            return State.Error(request.title, "The stream ended unexpectedly.", canRetry = false)
+            return State.Error(
+                request.title,
+                "The stream ended unexpectedly.",
+                canRetry = false,
+                url = request.url,
+            )
         }
         scheduleRestart(request)
-        return State.Buffering(request.title)
+        return State.Buffering(request.title, reconnecting = true)
     }
 
     /** Restarts [request] without refilling the retry budget, keeping play/pause as it is. */
@@ -275,7 +381,12 @@ class PlayerController(
         restartJob?.cancel()
         restartJob = scope.launch {
             delay(AUTO_RESTART_DELAY_MILLIS)
-            if (current == request) start(request, debounce = false, playWhenReady = player.playWhenReady)
+            if (current != request) return@launch
+            // A film or recording carries on from where it failed, not from where it started.
+            val resume = player.currentPosition
+            val next =
+                if (!request.isLive && resume > 0) request.copy(startPositionMillis = resume) else request
+            start(next, debounce = false, playWhenReady = player.playWhenReady, reconnect = true)
         }
     }
 
@@ -289,35 +400,36 @@ class PlayerController(
         restartJob?.cancel()
         stableJob?.cancel()
         consecutiveFailures = 0
+        stalls = 0
+        liveWindowRecoveries = 0
         start(request, debounce, playWhenReady = true)
     }
 
-    private fun start(request: Request, debounce: Boolean, playWhenReady: Boolean) {
+    private fun start(
+        request: Request,
+        debounce: Boolean,
+        playWhenReady: Boolean,
+        reconnect: Boolean = false,
+    ) {
         // Cancelling here is what makes fast channel-changing safe: the previous switch never
         // reaches the player, so we never stack prepares.
         switchJob?.cancel()
+        watchdogJob?.cancel()
         current = request
 
         switchJob = scope.launch {
             if (debounce) delay(switchDebounceMillis)
 
             httpFactory.setDefaultRequestProperties(mapOf("User-Agent" to request.userAgent))
-            _state.value = State.Buffering(request.title)
+            val url = request.refreshUrl?.takeIf { reconnect }?.invoke() ?: request.url
+            ensureActive()
+            // No live target offset is forced: the playlist's own (normally three segments back)
+            // leaves far more slack against stalls than a fixed short one.
+            val mediaItem = MediaItem.fromUri(url)
 
-            val mediaItem = MediaItem.Builder()
-                .setUri(request.url)
-                .apply {
-                    // Only meaningful for live streams; setting it on VOD skews seeking.
-                    if (request.isLive) {
-                        setLiveConfiguration(
-                            MediaItem.LiveConfiguration.Builder()
-                                .setTargetOffsetMs(LIVE_TARGET_OFFSET_MILLIS)
-                                .build(),
-                        )
-                    }
-                }
-                .build()
-
+            reachedReady = false
+            lastHttpStatus = null
+            serverUnreachable = false
             with(player) {
                 // stop() rather than release(): keeps the codec and the surface alive.
                 stop()
@@ -329,6 +441,7 @@ class PlayerController(
                 this.playWhenReady = playWhenReady
                 prepare()
             }
+            _state.value = State.Buffering(request.title, reconnect)
         }
     }
 
@@ -395,6 +508,7 @@ class PlayerController(
         switchJob?.cancel()
         restartJob?.cancel()
         stableJob?.cancel()
+        watchdogJob?.cancel()
         current = null
         player.stop()
         player.clearMediaItems()
@@ -405,6 +519,7 @@ class PlayerController(
         switchJob?.cancel()
         restartJob?.cancel()
         stableJob?.cancel()
+        watchdogJob?.cancel()
         player.release()
     }
 
@@ -424,19 +539,25 @@ class PlayerController(
         const val STABLE_PLAYBACK_MILLIS = 10_000L
 
         /**
-         * Larger than ExoPlayer's defaults. IPTV sources are much twitchier than a CDN, and a
-         * deeper buffer is the difference between a momentary hiccup and a visible stall.
+         * Start after a short cushion so zapping feels quick, but rebuild a deeper one after a
+         * rebuffer so a struggling source doesn't stutter on and off.
          */
-        const val MIN_BUFFER_MILLIS = 15_000
-        const val MAX_BUFFER_MILLIS = 60_000
-        const val BUFFER_FOR_PLAYBACK_MILLIS = 2_500
-        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MILLIS = 5_000
+        const val BUFFER_MILLIS = 50_000
+        const val BUFFER_FOR_PLAYBACK_MILLIS = 1_500
+        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MILLIS = 4_000
+
+        const val WATCHDOG_TICK_MILLIS = 1_000L
+        const val STARTUP_STALL_MILLIS = 15_000L
+        const val REBUFFER_STALL_MILLIS = 10_000L
+        const val HARD_STALL_MILLIS = 30_000L
+        const val MAX_STALL_RECONNECTS = 1
+        const val MAX_LIVE_WINDOW_RECOVERIES = 3
 
         // DVR mode (pause & rewind live TV): keep a couple of minutes behind the live edge to seek
         // into, and let the forward buffer grow to match so a pause of up to a couple of minutes
         // resumes cleanly. Deliberately bounded — this is memory the box has to find.
         const val DVR_BACK_BUFFER_MILLIS = 120_000
-        const val DVR_MAX_BUFFER_MILLIS = 120_000
+        const val DVR_BUFFER_MILLIS = 120_000
 
         // Watch-while-recording: hold playback a cushion *behind* the file's growing edge rather than
         // right on it. IPTV sources arrive in bursts, so a shallow buffer drains to nothing between
@@ -444,20 +565,17 @@ class PlayerController(
         // read is a network round-trip. Waiting for ~8s of reservoir before playback (and rebuilding
         // it after any stall) rides straight over those gaps; because playback and the recorder both
         // advance at 1x, that cushion holds without ever catching the edge again.
+        const val LIVE_REC_MIN_BUFFER_MILLIS = 15_000
         const val LIVE_REC_MAX_BUFFER_MILLIS = 60_000
         const val LIVE_REC_BUFFER_FOR_PLAYBACK_MILLIS = 8_000
         const val LIVE_REC_BUFFER_AFTER_REBUFFER_MILLIS = 8_000
 
         // Guide-preview tuning: start fast and don't hoard buffer (the preview is muted and
-        // low-stakes), and debounce channel-surfing harder so scrolling the list doesn't tune to
-        // every channel in passing. Kept within DefaultLoadControl's constraints: min >= both
-        // playback thresholds, max >= min.
-        const val PREVIEW_MIN_BUFFER_MILLIS = 5_000
-        const val PREVIEW_MAX_BUFFER_MILLIS = 15_000
+        // low-stakes), and debounce so scrolling the list doesn't tune to every channel in
+        // passing. The buffer must be at least both playback thresholds.
+        const val PREVIEW_BUFFER_MILLIS = 15_000
         const val PREVIEW_BUFFER_FOR_PLAYBACK_MILLIS = 1_000
-        const val PREVIEW_BUFFER_AFTER_REBUFFER_MILLIS = 1_500
-        const val PREVIEW_SWITCH_DEBOUNCE_MILLIS = 700L
-
-        const val LIVE_TARGET_OFFSET_MILLIS = 10_000L
+        const val PREVIEW_BUFFER_AFTER_REBUFFER_MILLIS = 2_000
+        const val PREVIEW_SWITCH_DEBOUNCE_MILLIS = 500L
     }
 }

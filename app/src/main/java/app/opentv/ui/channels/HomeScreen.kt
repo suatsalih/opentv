@@ -5,6 +5,8 @@
  */
 package app.opentv.ui.channels
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -170,8 +172,9 @@ fun HomeScreen(
     // guide (onFocusRow) so the grid gets the whole width. Pressing d-pad LEFT from the guide's
     // leftmost (channel) column slides it back and drops focus on the selected category.
     var railExpanded by remember { mutableStateOf(true) }
+    val railOpenWidth = if (LocalConfiguration.current.screenWidthDp < 600) 160.dp else 232.dp
     val railWidth by animateDpAsState(
-        targetValue = if (railExpanded) 240.dp else 0.dp,
+        targetValue = if (railExpanded) railOpenWidth else 0.dp,
         label = "railWidth",
     )
     val railFocusRequester = remember { FocusRequester() }
@@ -277,6 +280,9 @@ fun HomeScreen(
     // While a recording is running the preview is silenced entirely: on a single-connection line a
     // muted preview is still a second stream, which fights the recording and risks a provider ban.
     val recordingActive = activeRecordings.isNotEmpty()
+    // Which group the preview last tuned in. Picking a new group is a deliberate choice, so its first
+    // channel tunes at once; only d-pad browsing within a group is debounced.
+    var tunedGroup by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
     LaunchedEffect(highlightedRow?.key, previewEnabled, screenResumed, recordingActive) {
         val row = highlightedRow
         if (!previewEnabled || !screenResumed || recordingActive || row == null) {
@@ -284,7 +290,12 @@ fun HomeScreen(
             return@LaunchedEffect
         }
         val channel = row.primary
-        val source = graph.sourceRepository.byId(channel.sourceId)
+        // The sources are already in memory; only ask the database before they've arrived.
+        val source = sources.firstOrNull { it.id == channel.sourceId }
+            ?: graph.sourceRepository.byId(channel.sourceId)
+        val group = favouritesOnly to selectedCategory
+        val debounce = group == tunedGroup
+        tunedGroup = group
         previewController.play(
             PlayerController.Request(
                 url = channel.streamUrl,
@@ -292,7 +303,7 @@ fun HomeScreen(
                 userAgent = source?.userAgent ?: "OpenTV/0.1 (Android)",
                 isLive = true,
             ),
-            debounce = true,
+            debounce = debounce,
         )
     }
 
@@ -305,7 +316,7 @@ fun HomeScreen(
             Modifier
                 .width(railWidth)
                 .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.background)
                 .clipToBounds()
                 .padding(vertical = 16.dp),
         ) {
@@ -319,7 +330,7 @@ fun HomeScreen(
 
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 // Provider switch — only when there's more than one source. Lets the user keep
                 // several playlists and flip between them (cardiodoc's request); "All" folds them.
@@ -380,7 +391,16 @@ fun HomeScreen(
         }
 
         // ---- Preview + guide ---------------------------------------------------------------
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background),
+                    ),
+                ),
+        ) {
             if (rows.isEmpty()) {
                 when {
                     favouritesOnly -> NoFavouritesState()
@@ -462,10 +482,17 @@ fun HomeScreen(
                         onFocusRow = onFocusChannel,
                         onToggleFavourite = { viewModel.toggleFavourite(it) },
                         onExitLeftFromChannel = onExitLeftChannel,
-                        modifier = Modifier.weight(1f).padding(start = 12.dp, end = 12.dp),
+                        modifier = Modifier.weight(1f).padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
                     )
                 } else {
+                    val groupTitle = if (favouritesOnly) {
+                        stringResource(R.string.guide_favourites)
+                    } else {
+                        categories.firstOrNull { it.key == selectedCategory }?.label
+                            ?: stringResource(R.string.guide_all_channels)
+                    }
                     GuideGrid(
+                        title = "$groupTitle (${rows.size})",
                         rows = rows,
                         windowStartMillis = windowStart,
                         nowMillis = nowMillis,
@@ -509,7 +536,7 @@ fun HomeScreen(
             Column(
                 Modifier
                     .width(440.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(24.dp),
             ) {
@@ -675,7 +702,7 @@ fun HomeScreen(
             Column(
                 Modifier
                     .width(480.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(20.dp),
             ) {
@@ -713,7 +740,7 @@ fun HomeScreen(
             Column(
                 Modifier
                     .width(480.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(20.dp),
             ) {
@@ -919,13 +946,13 @@ private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit, mod
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(
                 if (selected) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surface,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
     )
 }
 
