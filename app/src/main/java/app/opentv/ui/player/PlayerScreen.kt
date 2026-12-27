@@ -1189,7 +1189,7 @@ private fun List<Channel>.withCopy(copy: Channel): List<Channel> =
     if (any { it.id == copy.id }) this else (this + copy).sortedByDescending { it.qualityRank }
 
 private val SWIPE_ZAP_THRESHOLD = 64.dp
-private const val STABLE_PLAYBACK_MILLIS = 10_000L
+private const val STABLE_PLAYBACK_MILLIS = 30_000L
 private const val NUMBER_ENTRY_TIMEOUT_MILLIS = 2_000L
 
 /** Maps a remote's number keys (top row and numeric keypad) to a digit, or null for other keys. */

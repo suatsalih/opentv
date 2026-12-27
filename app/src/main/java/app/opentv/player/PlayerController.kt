@@ -288,12 +288,13 @@ class PlayerController(
                             startFreezeWatch()
                             // Only a stream that stays up earns a fresh retry budget; a dead
                             // channel can reach READY for a moment before ending again.
-                            stableJob = scope.launch {
-                                delay(STABLE_PLAYBACK_MILLIS)
-                                consecutiveFailures = 0
-                                stalls = 0
-                                recoveries = 0
-                                liveWindowRecoveries = 0
+                            // READY alone proves nothing on live TV; the freeze watch
+                            // refills the budget there, once the picture has actually moved.
+                            if (current?.isLive != true || liveRecording) {
+                                stableJob = scope.launch {
+                                    delay(STABLE_PLAYBACK_MILLIS)
+                                    refillRetryBudget()
+                                }
                             }
                             State.Playing(title)
                         }
@@ -380,6 +381,14 @@ class PlayerController(
         }
     }
 
+    /** Only a stream that stays up earns a fresh set of retries. */
+    private fun refillRetryBudget() {
+        consecutiveFailures = 0
+        stalls = 0
+        recoveries = 0
+        liveWindowRecoveries = 0
+    }
+
     /** A live picture that stops moving while the player still says READY is a stall too. */
     private fun startFreezeWatch() {
         watchdogJob?.cancel()
@@ -388,10 +397,13 @@ class PlayerController(
         watchdogJob = scope.launch {
             var last = -1L
             var stuck = 0L
+            var moving = 0L
             while (true) {
                 delay(WATCHDOG_TICK_MILLIS)
                 val position = player.currentPosition
                 stuck = if (player.isPlaying && position == last) stuck + WATCHDOG_TICK_MILLIS else 0L
+                moving = if (player.isPlaying && position != last) moving + WATCHDOG_TICK_MILLIS else 0L
+                if (moving >= STABLE_PLAYBACK_MILLIS) refillRetryBudget()
                 last = position
                 if (stuck >= FREEZE_MILLIS) {
                     onStall(request)
