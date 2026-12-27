@@ -15,17 +15,22 @@ import app.opentv.data.model.StreamKind
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeToSequence
 import kotlinx.serialization.json.jsonObject
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.ResponseBody
 
 /**
  * Client for the Xtream Codes "player API".
@@ -104,10 +109,10 @@ class XtreamApi(
     }
 
     suspend fun liveStreams(source: Source): List<Channel> = withContext(Dispatchers.IO) {
-        getJson(source, "get_live_streams").arrayOrEmpty.mapIndexedNotNull { index, element ->
-            val obj = element.jsonObjectOrNull ?: return@mapIndexedNotNull null
-            val streamId = obj["stream_id"].asStringOrNull ?: return@mapIndexedNotNull null
-            val name = obj["name"].asStringOrNull ?: return@mapIndexedNotNull null
+        mapItems(source, "get_live_streams") { index, element ->
+            val obj = element.jsonObjectOrNull ?: return@mapItems null
+            val streamId = obj["stream_id"].asStringOrNull ?: return@mapItems null
+            val name = obj["name"].asStringOrNull ?: return@mapItems null
             Channel(
                 sourceId = source.id,
                 streamId = streamId,
@@ -127,10 +132,10 @@ class XtreamApi(
     }
 
     suspend fun movies(source: Source): List<Movie> = withContext(Dispatchers.IO) {
-        getJson(source, "get_vod_streams").arrayOrEmpty.mapNotNull { element ->
-            val obj = element.jsonObjectOrNull ?: return@mapNotNull null
-            val streamId = obj["stream_id"].asStringOrNull ?: return@mapNotNull null
-            val name = obj["name"].asStringOrNull ?: return@mapNotNull null
+        mapItems(source, "get_vod_streams") { _, element ->
+            val obj = element.jsonObjectOrNull ?: return@mapItems null
+            val streamId = obj["stream_id"].asStringOrNull ?: return@mapItems null
+            val name = obj["name"].asStringOrNull ?: return@mapItems null
             val extension = obj["container_extension"].asStringOrNull?.takeIf { it.isNotBlank() }
             Movie(
                 sourceId = source.id,
@@ -158,10 +163,10 @@ class XtreamApi(
     }
 
     suspend fun series(source: Source): List<Series> = withContext(Dispatchers.IO) {
-        getJson(source, "get_series").arrayOrEmpty.mapNotNull { element ->
-            val obj = element.jsonObjectOrNull ?: return@mapNotNull null
-            val seriesId = obj["series_id"].asStringOrNull ?: return@mapNotNull null
-            val name = obj["name"].asStringOrNull ?: return@mapNotNull null
+        mapItems(source, "get_series") { _, element ->
+            val obj = element.jsonObjectOrNull ?: return@mapItems null
+            val seriesId = obj["series_id"].asStringOrNull ?: return@mapItems null
+            val name = obj["name"].asStringOrNull ?: return@mapItems null
             Series(
                 sourceId = source.id,
                 seriesId = seriesId,
@@ -329,7 +334,40 @@ class XtreamApi(
         source: Source,
         action: String?,
         extra: (HttpUrl.Builder) -> Unit = {},
-    ): JsonElement {
+    ): JsonElement = call(source, action, extra) { parse(it.string()) }
+
+    /**
+     * Maps a catalogue list one entry at a time. A large provider's movie list is over 10 MB,
+     * and holding it as a string plus a JSON tree can run a TV box out of memory.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun <T : Any> mapItems(
+        source: Source,
+        action: String,
+        transform: (Int, JsonElement) -> T?,
+    ): List<T> = call(source, action) { body ->
+        val stream = body.source()
+        // Skip leading whitespace (and a byte-order mark) to see whether this is a list at all.
+        while (stream.request(1) && stream.buffer[0].toInt().let { it <= 32 || it < 0 }) stream.skip(1)
+        if (!stream.request(1) || stream.buffer[0] != '['.code.toByte()) {
+            return@call parse(stream.readUtf8()).arrayOrEmpty.mapIndexedNotNull(transform)
+        }
+        val out = ArrayList<T>()
+        try {
+            json.decodeToSequence(stream.inputStream(), JsonElement.serializer(), DecodeSequenceMode.ARRAY_WRAPPED)
+                .forEachIndexed { index, element -> transform(index, element)?.let(out::add) }
+        } catch (e: SerializationException) {
+            throw notACatalogue(e)
+        }
+        out
+    }
+
+    private fun <R> call(
+        source: Source,
+        action: String?,
+        extra: (HttpUrl.Builder) -> Unit = {},
+        read: (ResponseBody) -> R,
+    ): R {
         val builder = baseUrl(source).newBuilder()
             .encodedPath("/player_api.php")
             .addQueryParameter("username", source.username.orEmpty())
@@ -341,23 +379,30 @@ class XtreamApi(
             if (!response.isSuccessful) {
                 throw XtreamException(describeHttpFailure(response.code), noContent = response.code == 404)
             }
-            val text = response.body?.string().orEmpty()
-            if (text.isBlank()) {
-                throw XtreamException("The server returned an empty response.", noContent = true)
-            }
-            return try {
-                json.parseToJsonElement(text)
-            } catch (e: Exception) {
-                // Panels behind a captive portal or Cloudflare return HTML here. Saying
-                // "not valid JSON" is useless to a user; say what it probably means.
-                throw XtreamException(
-                    "The server replied with something that is not a valid catalogue. " +
-                        "Check the address and port are correct.",
-                    e,
-                )
-            }
+            val body = response.body ?: throw emptyResponse()
+            return read(body)
         }
     }
+
+    private fun parse(text: String): JsonElement {
+        if (text.isBlank()) throw emptyResponse()
+        return try {
+            json.parseToJsonElement(text)
+        } catch (e: Exception) {
+            throw notACatalogue(e)
+        }
+    }
+
+    private fun emptyResponse() =
+        XtreamException("The server returned an empty response.", noContent = true)
+
+    // Panels behind a captive portal or Cloudflare return HTML here. Saying "not valid JSON"
+    // is useless to a user; say what it probably means.
+    private fun notACatalogue(cause: Exception) = XtreamException(
+        "The server replied with something that is not a valid catalogue. " +
+            "Check the address and port are correct.",
+        cause,
+    )
 
     private fun request(source: Source, url: HttpUrl): Request =
         Request.Builder()

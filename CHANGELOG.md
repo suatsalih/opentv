@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A `get.php` playlist link is now added as the Xtream account behind it, so movies and series load.
+- Large catalogues are read one entry at a time, using much less memory.
 - **Nothing is cut off.** Long text shrinks to fit, then scrolls; player buttons wrap onto a new line.
 - **Vivid picture.** Optional richer colour and contrast in the full-screen player, off by default.
 - After a crash, the next launch shows what went wrong. Nothing is sent anywhere.
