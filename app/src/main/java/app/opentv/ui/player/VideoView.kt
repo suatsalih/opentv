@@ -31,7 +31,7 @@ fun videoView(context: Context, vivid: Boolean): PlayerView {
 
 private fun vividPaint(saturation: Float = 1.22f, contrast: Float = 1.08f): Paint {
     val matrix = ColorMatrix().apply { setSaturation(saturation) }
-    // Contrast pivots on mid grey; the small lift keeps shadows from closing up.
+    // Contrast pivots on mid grey; the small lift offsets most of its darkening of shadows.
     val offset = 128f * (1 - contrast) + 6f
     matrix.postConcat(
         ColorMatrix(
