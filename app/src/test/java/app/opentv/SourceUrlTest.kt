@@ -90,4 +90,17 @@ class SourceUrlTest {
 
         assertThat(SourceRepository.asXtreamIfPossible(pasted)).isEqualTo(pasted)
     }
+
+    @Test
+    fun `output decides the live format and a folder link stays a playlist`() {
+        fun link(url: String) = SourceRepository.asXtreamIfPossible(
+            Source(name = "Playlist", kind = SourceKind.M3U, url = url),
+        )
+
+        assertThat(link("http://h.tv/get.php?username=u&password=p&output=mpegts").liveFormat.extension)
+            .isEqualTo("ts")
+        assertThat(link("http://h.tv/get.php?username=u&password=p&output=m3u8").liveFormat.extension)
+            .isEqualTo("m3u8")
+        assertThat(link("http://h.tv/iptv/get.php?username=u&password=p").kind).isEqualTo(SourceKind.M3U)
+    }
 }
