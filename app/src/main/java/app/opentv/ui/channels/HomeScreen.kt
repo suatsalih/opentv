@@ -200,7 +200,10 @@ fun HomeScreen(
     // Keep both valid as the list changes (e.g. switching category): stay on the same channel if
     // it's still present, otherwise fall back to the top of the new list.
     LaunchedEffect(rows) {
-        highlightedRow = rows.firstOrNull { it.key == highlightedRow?.key } ?: rows.firstOrNull()
+        // Coming back from full screen, preview the channel that was just being watched.
+        highlightedRow = rows.firstOrNull { it.key == highlightedRow?.key }
+            ?: rows.firstOrNull { row -> row.variants.any { it.id == settings.lastChannelId } }
+            ?: rows.firstOrNull()
         selectedRow = rows.firstOrNull { it.key == selectedRow?.key } ?: rows.firstOrNull()
     }
 

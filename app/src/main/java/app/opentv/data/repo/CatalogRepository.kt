@@ -729,7 +729,8 @@ class CatalogRepository(
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "VOD fetch failed for source ${source.id}", e)
-                complete = false
+                // "This account has no films/series" is a complete answer, not a failure to retry.
+                if ((e as? XtreamApi.XtreamException)?.noContent != true) complete = false
                 emptyList()
             }
         }
@@ -742,8 +743,8 @@ class CatalogRepository(
         if (movieCategories.isNotEmpty() || seriesCategories.isNotEmpty()) {
             categoryDao.upsertAll(movieCategories + seriesCategories)
         }
-        if (movies.isNotEmpty()) movieDao.mergeCatalogue(source.id, movies)
-        if (series.isNotEmpty()) seriesDao.mergeCatalogue(source.id, series)
+        if (movies.isNotEmpty()) movieDao.mergeCatalogue(source.id, movies.distinctBy { it.streamId })
+        if (series.isNotEmpty()) seriesDao.mergeCatalogue(source.id, series.distinctBy { it.seriesId })
         return complete
     }
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Phones: turn upright to leave full screen.** Rotating from landscape to portrait during Live TV
+  returns to the guide and previews the channel you were watching.
 - A channel that is down now stops retrying after a few goes and shows an error.
 - A live stream that ends unexpectedly is restarted instead of leaving a black screen.
 - Flicking quickly through channels always lands on the last one you chose.

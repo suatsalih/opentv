@@ -266,7 +266,16 @@ interface ChannelDao {
         val merged = incoming.map { channel ->
             val previous = existing[channel.streamId]
             if (previous == null) {
-                channel.copy(lastSeenMillis = syncStamp)
+                // A newly kept quality variant ("tvg:x#…") takes on what the user already chose
+                // for that channel, so a hidden channel stays hidden.
+                val base = existing[channel.streamId.substringBefore('#')]
+                    ?.takeIf { '#' in channel.streamId && channel.streamId.startsWith("tvg:") }
+                channel.copy(
+                    favourite = base?.favourite ?: channel.favourite,
+                    hidden = base?.hidden == true || channel.hidden,
+                    epgOverrideId = base?.epgOverrideId ?: channel.epgOverrideId,
+                    lastSeenMillis = syncStamp,
+                )
             } else {
                 channel.copy(
                     id = previous.id,

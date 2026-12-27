@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.player
 
+import android.content.res.Configuration
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -91,6 +92,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
@@ -393,6 +395,24 @@ fun PlayerScreen(
     // and only leaves the player once nothing is on screen. From immersive it's a single press out,
     // so it never traps you, but it also no longer throws you all the way to the guide just because
     // you wanted to dismiss the bar.
+    // Phones: turning from landscape to portrait leaves full screen and returns to the guide with
+    // its preview. Only the turn counts, so opening a channel while upright stays full screen.
+    // Picture-in-picture reshapes the window too, so it is ignored.
+    val orientation = LocalConfiguration.current.orientation
+    var lastOrientation by remember { mutableIntStateOf(orientation) }
+    LaunchedEffect(orientation) {
+        val pip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
+            context.findActivity()?.isInPictureInPictureMode == true
+        if (pip) return@LaunchedEffect
+        val turnedUpright = lastOrientation == Configuration.ORIENTATION_LANDSCAPE &&
+            orientation == Configuration.ORIENTATION_PORTRAIT
+        lastOrientation = orientation
+        if (turnedUpright) {
+            controller.stop()
+            onBack()
+        }
+    }
+
     BackHandler {
         when {
             channelListVisible -> channelListVisible = false
