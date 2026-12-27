@@ -222,6 +222,12 @@ interface ChannelDao {
     @Query("UPDATE channels SET epgOverrideId = :epgId WHERE id = :id")
     suspend fun setEpgOverride(id: Long, epgId: String?)
 
+    /** Applies a whole matcher pass at once, so observers see one change rather than thousands. */
+    @Transaction
+    suspend fun setMatchedEpgIds(changes: Map<Long, String?>) {
+        for ((id, epgId) in changes) setMatchedEpgId(id, epgId)
+    }
+
     /** The matcher's working set: id, group key, and what is already known. */
     @Query("SELECT * FROM channels")
     suspend fun allForMatching(): List<Channel>
@@ -260,7 +266,16 @@ interface ChannelDao {
         val merged = incoming.map { channel ->
             val previous = existing[channel.streamId]
             if (previous == null) {
-                channel.copy(lastSeenMillis = syncStamp)
+                // A newly kept quality variant ("tvg:x#…") takes on what the user already chose
+                // for that channel, so a hidden channel stays hidden.
+                val base = existing[channel.streamId.substringBefore('#')]
+                    ?.takeIf { '#' in channel.streamId && channel.streamId.startsWith("tvg:") }
+                channel.copy(
+                    favourite = base?.favourite ?: channel.favourite,
+                    hidden = base?.hidden == true || channel.hidden,
+                    epgOverrideId = base?.epgOverrideId ?: channel.epgOverrideId,
+                    lastSeenMillis = syncStamp,
+                )
             } else {
                 channel.copy(
                     id = previous.id,
@@ -407,7 +422,11 @@ interface ProgrammeDao {
     @Query("SELECT DISTINCT epgChannelId FROM programmes")
     suspend fun channelIdsWithProgrammes(): List<String>
 
-    @Upsert
+    /**
+     * REPLACE, not upsert: parsed rows have id 0, so Room's upsert would hit the unique index and
+     * then update nothing. Nothing references a programme's row id.
+     */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(programmes: List<Programme>)
 
     /** Housekeeping: drop anything that finished before the retention cut-off. */
@@ -511,8 +530,21 @@ interface MovieDao {
     @Query("UPDATE movies SET favourite = 1 WHERE streamUrl = :url")
     suspend fun markFavouriteByUrl(url: String)
 
+    /** Keyed on the row id: a row with id 0 that already exists is silently left unchanged. */
     @Upsert
     suspend fun upsertAll(movies: List<Movie>)
+
+    @Query("SELECT * FROM movies WHERE sourceId = :sourceId")
+    suspend fun forSource(sourceId: Long): List<Movie>
+
+    /** Writes a freshly fetched catalogue, keeping row ids (resume positions) and user state. */
+    @Transaction
+    suspend fun mergeCatalogue(sourceId: Long, incoming: List<Movie>) {
+        val existing = forSource(sourceId)
+        val unchanged = existing.toHashSet()
+        mergeMovies(existing, incoming).filterNot { it in unchanged }
+            .chunked(UPSERT_CHUNK).forEach { upsertAll(it) }
+    }
 
     @Query("DELETE FROM movies WHERE sourceId = :sourceId")
     suspend fun deleteForSource(sourceId: Long)
@@ -581,8 +613,21 @@ interface SeriesDao {
     @Query("UPDATE series SET favourite = 1 WHERE seriesId = :seriesId")
     suspend fun markFavouriteBySeriesId(seriesId: String)
 
+    /** Keyed on the row id: a row with id 0 that already exists is silently left unchanged. */
     @Upsert
     suspend fun upsertAll(items: List<Series>)
+
+    @Query("SELECT * FROM series WHERE sourceId = :sourceId")
+    suspend fun forSource(sourceId: Long): List<Series>
+
+    /** See [MovieDao.mergeCatalogue]. */
+    @Transaction
+    suspend fun mergeCatalogue(sourceId: Long, incoming: List<Series>) {
+        val existing = forSource(sourceId)
+        val unchanged = existing.toHashSet()
+        mergeSeries(existing, incoming).filterNot { it in unchanged }
+            .chunked(UPSERT_CHUNK).forEach { upsertAll(it) }
+    }
 
     @Query("DELETE FROM series WHERE sourceId = :sourceId")
     suspend fun deleteForSource(sourceId: Long)
@@ -601,6 +646,18 @@ interface EpisodeDao {
 
     @Upsert
     suspend fun upsertAll(episodes: List<Episode>)
+
+    @Query("SELECT * FROM episodes WHERE sourceId = :sourceId")
+    suspend fun forSource(sourceId: Long): List<Episode>
+
+    /** See [MovieDao.mergeCatalogue]. */
+    @Transaction
+    suspend fun mergeCatalogue(sourceId: Long, incoming: List<Episode>) {
+        val existing = forSource(sourceId)
+        val unchanged = existing.toHashSet()
+        mergeEpisodes(existing, incoming).filterNot { it in unchanged }
+            .chunked(UPSERT_CHUNK).forEach { upsertAll(it) }
+    }
 
     @Query("DELETE FROM episodes WHERE sourceId = :sourceId")
     suspend fun deleteForSource(sourceId: Long)

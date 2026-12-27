@@ -101,4 +101,36 @@ class EpgMatcherTest {
         assertThat(idx.match(keyOf("UK| CHANNEL 4 hevc"))).isEqualTo("channel4.uk")
         assertThat(idx.match(keyOf("UK| SKY ATLANTIC ᴴᴰ"))).isEqualTo("skyatlantic.uk")
     }
+
+    @Test
+    fun `indexed prefix matching agrees with a full scan`() {
+        val random = java.util.Random(42)
+        fun word() = buildString {
+            repeat(1 + random.nextInt(6)) { append("abc"[random.nextInt(3)]) }
+        }
+
+        repeat(200) {
+            val aliases = List(random.nextInt(12)) { "${word()}.${random.nextInt(4)}" to word() }
+            val idx = EpgMatcher.buildIndex(aliases)
+            repeat(50) {
+                val query = word()
+                assertThat(idx.match(query)).isEqualTo(scan(aliases, query))
+            }
+        }
+    }
+
+    /** The original linear implementation, kept here as the reference. */
+    private fun scan(aliases: List<Pair<String, String>>, groupKey: String): String? {
+        if (groupKey.length < 2) return null
+        val keyed = aliases.flatMap { (epgId, name) ->
+            listOf(name, epgId).map { epgId to keyOf(it) }
+        }.filter { it.second.length >= 2 }
+        val exact = keyed.filter { it.second == groupKey }.map { it.first }.distinct()
+        if (exact.size == 1) return exact.single()
+        return keyed
+            .filter { it.second.startsWith(groupKey) || groupKey.startsWith(it.second) }
+            .map { it.first }
+            .distinct()
+            .singleOrNull()
+    }
 }

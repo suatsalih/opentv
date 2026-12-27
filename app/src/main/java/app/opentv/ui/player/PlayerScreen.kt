@@ -7,6 +7,7 @@ package app.opentv.ui.player
 
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -90,6 +91,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -114,9 +119,12 @@ import coil.compose.AsyncImage
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -167,7 +175,8 @@ fun PlayerScreen(
         onDispose { controller.player.removeListener(listener) }
     }
     // What's recording right now, so the Record button can show as armed for this channel.
-    val activeRecordings by graph.recordingRepository.observeActive().collectAsState(initial = emptyList())
+    val activeRecordings by remember { graph.recordingRepository.observeActive() }
+        .collectAsState(initial = emptyList())
 
     // Hold the screen awake while the player is on screen. A view-level keepScreenOn flag isn't
     // reliable on every TV box, so we set the window flag on the Activity directly — that's what
@@ -189,6 +198,12 @@ fun PlayerScreen(
     var currentId by remember { mutableStateOf<Long?>(null) }
     // The channel we were on before this one — powers the "Last channel" recall in the list.
     var previousId by remember { mutableStateOf<Long?>(null) }
+    // The last channel actually tuned: skipped-over zaps and quality switches don't change it.
+    var committedId by remember { mutableStateOf<Long?>(null) }
+    // The one tune in flight; a newer request cancels it so a slow older one can't override it.
+    var tuneJob by remember { mutableStateOf<Job?>(null) }
+    // Name of the channel being zapped to, shown in the banner until it is tuned.
+    var pendingTitle by remember { mutableStateOf<String?>(null) }
     // Digits typed on the remote accumulate here, then jump to that channel number after a beat.
     var numberEntry by remember { mutableStateOf("") }
     var paused by remember { mutableStateOf(false) }
@@ -233,42 +248,65 @@ fun PlayerScreen(
         interaction++
     }
 
-    fun tuneTo(channel: Channel) {
+    suspend fun startTune(channel: Channel) = coroutineScope {
         currentId = channel.id
+        pendingTitle = null
         paused = false
         settings.lastChannelId = channel.id
-        scope.launch {
-            val source = graph.sourceRepository.byId(channel.sourceId)
-            // Xtream/M3U carry a ready URL; a Stalker channel's URL is minted here from its cmd.
-            val url = graph.catalogRepository.resolvePlaybackUrl(channel, source)
-            controller.play(
-                PlayerController.Request(
-                    url = url,
-                    title = channel.shownName,
-                    userAgent = source?.userAgent ?: "OpenTV/0.1 (Android)",
-                    isLive = true,
-                ),
-                debounce = false,
-            )
+        val source = graph.sourceRepository.byId(channel.sourceId)
+        // Xtream/M3U carry a ready URL; a Stalker channel's URL is minted here from its cmd.
+        val url = graph.catalogRepository.resolvePlaybackUrl(channel, source)
+        ensureActive()
+        controller.play(
+            PlayerController.Request(
+                url = url,
+                title = channel.shownName,
+                userAgent = source?.userAgent ?: "OpenTV/0.1 (Android)",
+                isLive = true,
+            ),
+            debounce = false,
+        )
+    }
+
+    fun tuneTo(channel: Channel) {
+        tuneJob?.cancel()
+        currentId = channel.id
+        tuneJob = scope.launch { startTune(channel) }
+    }
+
+    fun playChannelId(id: Long, debounceMillis: Long = 0L) {
+        tuneJob?.cancel()
+        currentId = id
+        pendingTitle = queue.firstOrNull { it.id == id }?.name
+        tuneJob = scope.launch {
+            delay(debounceMillis)
+            val channel = graph.catalogRepository.channel(id)
+            if (channel == null) {
+                pendingTitle = null
+                return@launch
+            }
+            val found = graph.catalogRepository.variants(channel)
+            ensureActive()
+            variants = found
+            // Remember where we came from so "Last channel" can bounce straight back.
+            committedId?.let { if (it != id) previousId = it }
+            committedId = id
+            startTune(found.firstOrNull { it.id == channel.id } ?: channel)
         }
     }
 
-    fun playChannelId(id: Long) {
-        // Remember where we came from so "Last channel" can bounce straight back. Quality switches
-        // go through tuneTo directly, so they never count as a channel change here.
-        currentId?.let { if (it != id) previousId = it }
-        scope.launch {
-            val channel = graph.catalogRepository.channel(id) ?: return@launch
-            variants = graph.catalogRepository.variants(channel)
-            tuneTo(variants.firstOrNull { it.id == channel.id } ?: channel)
-        }
-    }
+    // Where we are in the queue. A picked quality variant isn't listed there itself, so fall back
+    // to the channel it was picked from, then to any of its siblings.
+    fun queueIndex(): Int =
+        queue.indexOfFirst { it.id == currentId }.takeIf { it >= 0 }
+            ?: queue.indexOfFirst { it.id == committedId }.takeIf { it >= 0 }
+            ?: queue.indexOfFirst { item -> variants.any { it.id == item.id } }
 
     fun zapBy(delta: Int) {
         if (queue.isEmpty()) return
-        val cur = queue.indexOfFirst { it.id == currentId }.let { if (it < 0) 0 else it }
+        val cur = queueIndex().coerceAtLeast(0)
         val next = (cur + delta).coerceIn(0, queue.size - 1)
-        if (next != cur) playChannelId(queue[next].id)
+        if (next != cur) playChannelId(queue[next].id, ZAP_DEBOUNCE_MILLIS)
     }
 
     fun toggleRecord() {
@@ -287,10 +325,27 @@ fun PlayerScreen(
     }
 
     LaunchedEffect(channelId) {
-        val id = channelId ?: return@LaunchedEffect
-        val channel = graph.catalogRepository.channel(id) ?: return@LaunchedEffect
-        variants = graph.catalogRepository.variants(channel)
-        tuneTo(variants.firstOrNull { it.id == channel.id } ?: channel)
+        channelId?.let { playChannelId(it) }
+    }
+
+    // Leaving the app must stop the stream; coming back re-tunes. Picture-in-picture only pauses
+    // the Activity, it doesn't stop it, so a floating window keeps playing.
+    val activity = context.findActivity() as? ComponentActivity
+    DisposableEffect(activity) {
+        var stopped = false
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                stopped = true
+                tuneJob?.cancel()
+                controller.stop()
+            } else if (event == Lifecycle.Event.ON_START && stopped) {
+                stopped = false
+                val channel = variants.firstOrNull { it.id == currentId }
+                if (channel != null) tuneTo(channel) else currentId?.let { playChannelId(it) }
+            }
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
     }
 
     // Sleep timer: when the armed deadline passes, stop and leave the player. Re-arming from
@@ -340,6 +395,26 @@ fun PlayerScreen(
     // and only leaves the player once nothing is on screen. From immersive it's a single press out,
     // so it never traps you, but it also no longer throws you all the way to the guide just because
     // you wanted to dismiss the bar.
+    // Phones: turning from landscape to portrait leaves full screen and returns to the guide with
+    // its preview. Only the turn counts, so opening a channel while upright stays full screen.
+    // The shape is measured from the player itself: the reported orientation goes stale when an
+    // in-app language overrides the configuration. Saveable, so a rebuilt screen still sees the
+    // turn. Picture-in-picture reshapes the window too, so it is ignored.
+    var upright by remember { mutableStateOf<Boolean?>(null) }
+    var wasUpright by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(upright) {
+        val now = upright ?: return@LaunchedEffect
+        val pip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
+            context.findActivity()?.isInPictureInPictureMode == true
+        if (pip) return@LaunchedEffect
+        val turnedUpright = wasUpright == false && now
+        wasUpright = now
+        if (turnedUpright) {
+            controller.stop()
+            onBack()
+        }
+    }
+
     BackHandler {
         when {
             channelListVisible -> channelListVisible = false
@@ -376,6 +451,7 @@ fun PlayerScreen(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .onSizeChanged { if (it.width > 0 && it.height > 0) upright = it.height > it.width }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val digit = keyToDigit(event.key)
@@ -500,7 +576,7 @@ fun PlayerScreen(
             else -> Unit
         }
 
-        val channelTitle = when (val s = state) {
+        val channelTitle = pendingTitle ?: when (val s = state) {
             is PlayerController.State.Buffering -> s.title
             is PlayerController.State.Playing -> s.title
             is PlayerController.State.Error -> s.title
@@ -546,7 +622,10 @@ fun PlayerScreen(
                 if (channelTitle.isNotEmpty()) {
                     // Measured resolution first, then what the channel's name claims.
                     val quality = listOfNotNull(
-                        videoSize.takeIf { state is PlayerController.State.Playing && it.width > 0 && it.height > 0 }
+                        videoSize.takeIf {
+                            pendingTitle == null && state is PlayerController.State.Playing &&
+                                it.width > 0 && it.height > 0
+                        }
                             ?.let { "${it.width}×${it.height} (${resolutionName(it.width, it.height)})" },
                         variants.firstOrNull { it.id == currentId }?.qualityLabel?.takeIf { it.isNotEmpty() },
                     ).joinToString(" · ")
@@ -640,7 +719,8 @@ fun PlayerScreen(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.CenterStart),
         ) {
-            val currentIndex = queue.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+            val playingIndex = queueIndex()
+            val currentIndex = playingIndex.coerceAtLeast(0)
             val listState = rememberLazyListState()
             LaunchedEffect(Unit) { runCatching { listState.scrollToItem(currentIndex) } }
             Column(
@@ -659,7 +739,7 @@ fun PlayerScreen(
                 Spacer(Modifier.height(8.dp))
                 // A quick "jump back to the channel you just left" pin, TiviMate-style.
                 val lastItem = previousId?.let { pid -> queue.firstOrNull { it.id == pid } }
-                if (lastItem != null && lastItem.id != currentId) {
+                if (lastItem != null && lastItem.id != queue.getOrNull(playingIndex)?.id) {
                     ChannelListRow(
                         item = lastItem,
                         playing = false,
@@ -676,7 +756,7 @@ fun PlayerScreen(
                     itemsIndexed(queue, key = { _, item -> item.id }) { index, item ->
                         ChannelListRow(
                             item = item,
-                            playing = item.id == currentId,
+                            playing = index == playingIndex,
                             focusRequester = if (index == currentIndex) listFocus else null,
                             onClick = {
                                 playChannelId(item.id)
@@ -962,6 +1042,7 @@ private fun resolutionName(width: Int, height: Int): String = when {
 }
 
 private const val CONTROLS_TIMEOUT_MILLIS = 5_000L
+private const val ZAP_DEBOUNCE_MILLIS = 300L
 private val SWIPE_ZAP_THRESHOLD = 64.dp
 private const val NUMBER_ENTRY_TIMEOUT_MILLIS = 2_000L
 

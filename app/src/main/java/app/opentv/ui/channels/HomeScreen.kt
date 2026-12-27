@@ -147,7 +147,8 @@ fun HomeScreen(
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     // Recording from the guide: what's capturing now, and a scope to kick a capture off.
-    val activeRecordings by graph.recordingRepository.observeActive().collectAsState(initial = emptyList())
+    val activeRecordings by remember { graph.recordingRepository.observeActive() }
+        .collectAsState(initial = emptyList())
     val recordScope = rememberCoroutineScope()
     // The programme the user pressed OK on in the grid — drives the per-programme record menu.
     var recordTarget by remember { mutableStateOf<Pair<ChannelsViewModel.Row, Programme>?>(null) }
@@ -199,7 +200,10 @@ fun HomeScreen(
     // Keep both valid as the list changes (e.g. switching category): stay on the same channel if
     // it's still present, otherwise fall back to the top of the new list.
     LaunchedEffect(rows) {
-        highlightedRow = rows.firstOrNull { it.key == highlightedRow?.key } ?: rows.firstOrNull()
+        // Coming back from full screen, preview the channel that was just being watched.
+        highlightedRow = rows.firstOrNull { it.key == highlightedRow?.key }
+            ?: rows.firstOrNull { row -> row.variants.any { it.id == settings.lastChannelId } }
+            ?: rows.firstOrNull()
         selectedRow = rows.firstOrNull { it.key == selectedRow?.key } ?: rows.firstOrNull()
     }
 
@@ -209,7 +213,7 @@ fun HomeScreen(
     // once — the thing that used to lock up cheap sticks.
     val previewScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val previewController = remember {
-        PlayerController(context, previewScope, graph.httpClient, subtitlesEnabled = false, preview = true)
+        PlayerController(context, previewScope, graph.streamingHttpClient, subtitlesEnabled = false, preview = true)
             .also { it.player.volume = 0f }
     }
     DisposableEffect(Unit) {
@@ -452,6 +456,7 @@ fun HomeScreen(
                 if (channelLayout == AppSettings.ChannelLayout.LIST) {
                     ChannelList(
                         rows = rows,
+                        nowMillis = nowMillis,
                         selectedKey = highlightedRow?.key,
                         onSelectRow = { row -> channelMenu = row },
                         onFocusRow = onFocusChannel,
@@ -463,6 +468,7 @@ fun HomeScreen(
                     GuideGrid(
                         rows = rows,
                         windowStartMillis = windowStart,
+                        nowMillis = nowMillis,
                         dayOffset = guideDayOffset,
                         selectedKey = highlightedRow?.key,
                         // OK on a channel opens its menu: Watch, Record now, Schedule a later show,

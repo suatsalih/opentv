@@ -80,6 +80,7 @@ import java.util.Locale
 fun GuideGrid(
     rows: List<ChannelsViewModel.Row>,
     windowStartMillis: Long,
+    nowMillis: Long,
     selectedKey: Any?,
     onSelectRow: (ChannelsViewModel.Row) -> Unit,
     onFocusRow: (ChannelsViewModel.Row) -> Unit,
@@ -92,7 +93,6 @@ fun GuideGrid(
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
-    val now = System.currentTimeMillis()
     // Jumping to another day resets the horizontal scroll to that day's start; a within-day time
     // drift (dayOffset unchanged) leaves the user's scroll position untouched.
     androidx.compose.runtime.LaunchedEffect(dayOffset) { scroll.scrollTo(0) }
@@ -110,7 +110,7 @@ fun GuideGrid(
                 GuideRow(
                     row = row,
                     windowStartMillis = windowStartMillis,
-                    nowMillis = now,
+                    nowMillis = nowMillis,
                     scroll = scroll,
                     isSelected = row.key == selectedKey,
                     onSelect = { onSelectRow(row) },
@@ -134,6 +134,7 @@ fun GuideGrid(
 @Composable
 fun ChannelList(
     rows: List<ChannelsViewModel.Row>,
+    nowMillis: Long,
     selectedKey: Any?,
     onSelectRow: (ChannelsViewModel.Row) -> Unit,
     onFocusRow: (ChannelsViewModel.Row) -> Unit,
@@ -141,7 +142,6 @@ fun ChannelList(
     onExitLeftFromChannel: () -> Boolean = { false },
     modifier: Modifier = Modifier,
 ) {
-    val now = System.currentTimeMillis()
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp),
@@ -150,7 +150,7 @@ fun ChannelList(
         items(rows, key = { it.key }) { row ->
             ChannelListRow(
                 row = row,
-                nowMillis = now,
+                nowMillis = nowMillis,
                 isSelected = row.key == selectedKey,
                 onSelect = { onSelectRow(row) },
                 onFocus = { onFocusRow(row) },

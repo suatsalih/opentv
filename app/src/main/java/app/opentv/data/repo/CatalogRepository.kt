@@ -9,9 +9,12 @@ import android.util.Log
 import app.opentv.core.AppSettings
 import app.opentv.data.db.CategoryDao
 import app.opentv.data.db.ChannelDao
+import app.opentv.data.db.EpgChannelAliasDao
+import app.opentv.data.db.EpgFeedDao
 import app.opentv.data.db.EpisodeDao
 import app.opentv.data.db.MovieDao
 import app.opentv.data.db.PlaybackPositionDao
+import app.opentv.data.db.ProgrammeDao
 import app.opentv.data.db.SeriesDao
 import app.opentv.data.db.SourceDao
 import app.opentv.data.model.Category
@@ -125,6 +128,9 @@ class CatalogRepository(
     private val seriesDao: SeriesDao,
     private val episodeDao: EpisodeDao,
     private val positionDao: PlaybackPositionDao,
+    private val epgFeedDao: EpgFeedDao,
+    private val epgAliasDao: EpgChannelAliasDao,
+    private val programmeDao: ProgrammeDao,
     private val api: XtreamApi,
     private val stalkerApi: StalkerApi,
     private val http: OkHttpClient,
@@ -594,7 +600,7 @@ class CatalogRepository(
     suspend fun ensureEpisodes(source: Source, seriesId: String) {
         if (source.kind != SourceKind.XTREAM) return
         runCatching { api.episodes(source, seriesId) }
-            .onSuccess { if (it.isNotEmpty()) episodeDao.upsertAll(it) }
+            .onSuccess { if (it.isNotEmpty()) episodeDao.mergeCatalogue(source.id, it) }
             .onFailure { Log.w(TAG, "Episode fetch failed for series $seriesId", it) }
     }
 
@@ -634,11 +640,20 @@ class CatalogRepository(
         }
     }
 
-    /** Movies + series — best-effort, meant to run in the background so a huge VOD list never
-     * blocks live TV. Silent on failure: an account with no VOD is normal, not an error. */
-    suspend fun syncVod(source: Source, nowUtcMillis: Long) = withContext(Dispatchers.IO) {
-        runCatching { if (source.kind == SourceKind.XTREAM) syncXtreamVod(source, nowUtcMillis) }
-            .onFailure { Log.w(TAG, "VOD sync failed for source ${source.id}", it) }
+    /**
+     * Movies + series — best-effort, meant to run in the background so a huge VOD list never
+     * blocks live TV. Never throws on failure; returns false if any fetch or write failed, so the
+     * caller can avoid remembering the catalogue as fresh.
+     */
+    suspend fun syncVod(source: Source, nowUtcMillis: Long): Boolean = withContext(Dispatchers.IO) {
+        try {
+            source.kind != SourceKind.XTREAM || syncXtreamVod(source, nowUtcMillis)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "VOD sync failed for source ${source.id}", e)
+            false
+        }
     }
 
     private suspend fun syncXtreamLive(source: Source, nowUtcMillis: Long): SyncResult {
@@ -696,32 +711,41 @@ class CatalogRepository(
         return runCatching { stalkerApi.createLink(source, cmd) }.getOrNull() ?: channel.streamUrl
     }
 
-    private suspend fun syncXtreamVod(source: Source, nowUtcMillis: Long) {
+    /** Returns false if any of the enabled fetches failed; whatever did arrive is still written. */
+    private suspend fun syncXtreamVod(source: Source, nowUtcMillis: Long): Boolean {
         // VOD is optional: plenty of accounts have live TV only, and a 404 on get_vod_streams
         // must not cost the user their channel list. Movies and series are gated independently so
         // a user who only turned off, say, Series still gets their movie library refreshed.
         val moviesOn = settings.moviesEnabled.value
         val seriesOn = settings.seriesEnabled.value
-        if (!moviesOn && !seriesOn) return
+        if (!moviesOn && !seriesOn) return true
 
-        val movieCategories =
-            if (moviesOn) runCatching { api.movieCategories(source) }.getOrDefault(emptyList())
-            else emptyList()
-        val movies =
-            if (moviesOn) runCatching { api.movies(source) }.getOrDefault(emptyList())
-            else emptyList()
-        val seriesCategories =
-            if (seriesOn) runCatching { api.seriesCategories(source) }.getOrDefault(emptyList())
-            else emptyList()
-        val series =
-            if (seriesOn) runCatching { api.series(source) }.getOrDefault(emptyList())
-            else emptyList()
+        var complete = true
+        suspend fun <T> fetch(on: Boolean, call: suspend () -> List<T>): List<T> {
+            if (!on) return emptyList()
+            return try {
+                call()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "VOD fetch failed for source ${source.id}", e)
+                // "This account has no films/series" is a complete answer, not a failure to retry.
+                if ((e as? XtreamApi.XtreamException)?.noContent != true) complete = false
+                emptyList()
+            }
+        }
+
+        val movieCategories = fetch(moviesOn) { api.movieCategories(source) }
+        val movies = fetch(moviesOn) { api.movies(source) }
+        val seriesCategories = fetch(seriesOn) { api.seriesCategories(source) }
+        val series = fetch(seriesOn) { api.series(source) }
 
         if (movieCategories.isNotEmpty() || seriesCategories.isNotEmpty()) {
             categoryDao.upsertAll(movieCategories + seriesCategories)
         }
-        if (movies.isNotEmpty()) movieDao.upsertAll(movies)
-        if (series.isNotEmpty()) seriesDao.upsertAll(series)
+        if (movies.isNotEmpty()) movieDao.mergeCatalogue(source.id, movies.distinctBy { it.streamId })
+        if (series.isNotEmpty()) seriesDao.mergeCatalogue(source.id, series.distinctBy { it.seriesId })
+        return complete
     }
 
     private suspend fun syncM3u(source: Source, nowUtcMillis: Long): SyncResult {
@@ -919,6 +943,11 @@ class CatalogRepository(
         movieDao.deleteForSource(sourceId)
         seriesDao.deleteForSource(sourceId)
         episodeDao.deleteForSource(sourceId)
+        epgFeedDao.all().filter { it.providerSourceId == sourceId }.forEach { feed ->
+            programmeDao.deleteForFeed(feed.id)
+            epgAliasDao.deleteForFeed(feed.id)
+            epgFeedDao.delete(feed.id)
+        }
         sourceDao.delete(sourceId)
     }
 

@@ -25,6 +25,8 @@ import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -72,6 +74,9 @@ class EpgRepository(
         val channelsMatched: Int,
         val channelsTotal: Int,
     )
+
+    /** Launch, the worker and a manual refresh can all ask at once; they take turns. */
+    private val syncMutex = Mutex()
 
     // ---- Reads -----------------------------------------------------------------------------
 
@@ -136,45 +141,47 @@ class EpgRepository(
 
     /** Downloads every enabled feed, merges, prunes, and re-runs the matcher. */
     suspend fun syncAll(nowUtcMillis: Long, force: Boolean = false): SyncSummary =
-        withContext(Dispatchers.IO) {
-            ensureFeeds()
-            maybeAutoEnableRegionalFeed()
+        syncMutex.withLock {
+            withContext(Dispatchers.IO) {
+                ensureFeeds()
+                maybeAutoEnableRegionalFeed()
 
-            var succeeded = 0
-            var failed = 0
-            var written = 0
+                var succeeded = 0
+                var failed = 0
+                var written = 0
 
-            for (feed in feedDao.enabled()) {
-                if (!force && nowUtcMillis - feed.lastSyncMillis < REFRESH_INTERVAL_MILLIS) {
-                    succeeded++
-                    continue
-                }
-                when (val result = syncFeed(feed, nowUtcMillis)) {
-                    is FeedResult.Success -> {
+                for (feed in feedDao.enabled()) {
+                    if (!force && nowUtcMillis - feed.lastSyncMillis < REFRESH_INTERVAL_MILLIS) {
                         succeeded++
-                        written += result.programmes
-                        feedDao.markSynced(
-                            feed.id,
-                            nowUtcMillis,
-                            "${result.programmes} programmes, ${result.channels} channels",
-                        )
+                        continue
                     }
-                    is FeedResult.Failed -> {
-                        failed++
-                        // The stamp is NOT advanced on failure, so the next sync retries
-                        // rather than waiting out the interval on a feed that never landed.
-                        feedDao.markSynced(feed.id, feed.lastSyncMillis, result.reason)
-                        Log.w(TAG, "Feed '${feed.name}' failed: ${result.reason}")
+                    when (val result = syncFeed(feed, nowUtcMillis)) {
+                        is FeedResult.Success -> {
+                            succeeded++
+                            written += result.programmes
+                            feedDao.markSynced(
+                                feed.id,
+                                nowUtcMillis,
+                                "${result.programmes} programmes, ${result.channels} channels",
+                            )
+                        }
+                        is FeedResult.Failed -> {
+                            failed++
+                            // The stamp is NOT advanced on failure, so the next sync retries
+                            // rather than waiting out the interval on a feed that never landed.
+                            feedDao.markSynced(feed.id, feed.lastSyncMillis, result.reason)
+                            Log.w(TAG, "Feed '${feed.name}' failed: ${result.reason}")
+                        }
                     }
                 }
-            }
 
-            if (succeeded > 0) {
-                programmeDao.deleteEndedBefore(nowUtcMillis - RETENTION_PAST_MILLIS)
-            }
+                if (succeeded > 0) {
+                    programmeDao.deleteEndedBefore(nowUtcMillis - RETENTION_PAST_MILLIS)
+                }
 
-            val (matched, total) = runMatcher()
-            SyncSummary(succeeded, failed, written, matched, total)
+                val (matched, total) = runMatcher()
+                SyncSummary(succeeded, failed, written, matched, total)
+            }
         }
 
     private sealed interface FeedResult {
@@ -285,16 +292,18 @@ class EpgRepository(
 
         val channels = channelDao.allForMatching()
         var matched = 0
+        val changes = HashMap<Long, String?>()
 
         for (channel in channels) {
             val newMatch = index.match(channel.groupKey)
             if (newMatch != channel.matchedEpgId) {
-                channelDao.setMatchedEpgId(channel.id, newMatch)
+                changes[channel.id] = newMatch
             }
             val works = channel.epgCandidates.any { it in populated } ||
                 (newMatch != null && newMatch in populated)
             if (works) matched++
         }
+        if (changes.isNotEmpty()) channelDao.setMatchedEpgIds(changes)
 
         Log.i(
             TAG,

@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -40,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -227,7 +229,11 @@ fun SeriesScreen(
 @Composable
 private fun MovieCategoryGrid(movies: List<Movie>, viewModel: VodViewModel, onOpenMovie: (Movie) -> Unit) {
     if (movies.isEmpty()) { LoadingVod(stringResource(R.string.vod_loading_movies)); return }
-    val groups = remember(movies) { viewModel.collapseVariants(movies) }
+    // Starts from the cached result so returning to the grid has its cards on the first frame.
+    val groups by produceState(viewModel.cachedVariants(movies).orEmpty(), movies) {
+        value = viewModel.collapseVariants(movies)
+    }
+    if (groups.isEmpty()) { LoadingVod(stringResource(R.string.vod_loading_movies)); return }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 140.dp),
         contentPadding = PaddingValues(16.dp),
@@ -535,7 +541,8 @@ private fun CategoryChips(
             )
         }
         item(key = "all") { Chip(stringResource(R.string.vod_all), selected == null, onSelectHome) }
-        items(entries, key = { it.first }) { (id, name) ->
+        // Category ids are only unique per provider, so the position is part of the key.
+        itemsIndexed(entries, key = { index, entry -> "cat:$index:${entry.first}" }) { _, (id, name) ->
             Chip(name, selected == id) { onSelectCategory(id) }
         }
     }

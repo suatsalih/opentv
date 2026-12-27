@@ -114,6 +114,8 @@ class PlayerController(
     val tracks: StateFlow<Tracks> = _tracks.asStateFlow()
 
     private var switchJob: Job? = null
+    private var restartJob: Job? = null
+    private var stableJob: Job? = null
     private var current: Request? = null
     private var consecutiveFailures = 0
 
@@ -221,14 +223,20 @@ class PlayerController(
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     val title = current?.title.orEmpty()
+                    stableJob?.cancel()
                     _state.value = when (playbackState) {
                         Player.STATE_BUFFERING -> State.Buffering(title)
                         Player.STATE_READY -> {
-                            consecutiveFailures = 0
+                            // Only a stream that stays up earns a fresh retry budget; a dead
+                            // channel can reach READY for a moment before ending again.
+                            stableJob = scope.launch {
+                                delay(STABLE_PLAYBACK_MILLIS)
+                                consecutiveFailures = 0
+                            }
                             State.Playing(title)
                         }
                         Player.STATE_IDLE -> _state.value
-                        Player.STATE_ENDED -> State.Idle
+                        Player.STATE_ENDED -> onEnded()
                         else -> _state.value
                     }
                 }
@@ -244,14 +252,32 @@ class PlayerController(
                     // One silent restart covers the common case of a provider dropping the
                     // connection when another device on the account starts streaming.
                     if (consecutiveFailures < MAX_AUTO_RESTARTS && request != null) {
-                        scope.launch {
-                            delay(AUTO_RESTART_DELAY_MILLIS)
-                            if (current == request) play(request, debounce = false)
-                        }
+                        scheduleRestart(request)
                     }
                 }
             })
         }
+
+    /** A live stream should never end, so restart it (bounded); anything else is just finished. */
+    private fun onEnded(): State {
+        val request = current
+        if (request == null || !request.isLive) return State.Idle
+        consecutiveFailures++
+        if (consecutiveFailures >= MAX_AUTO_RESTARTS) {
+            return State.Error(request.title, "The stream ended unexpectedly.", canRetry = false)
+        }
+        scheduleRestart(request)
+        return State.Buffering(request.title)
+    }
+
+    /** Restarts [request] without refilling the retry budget, keeping play/pause as it is. */
+    private fun scheduleRestart(request: Request) {
+        restartJob?.cancel()
+        restartJob = scope.launch {
+            delay(AUTO_RESTART_DELAY_MILLIS)
+            if (current == request) start(request, debounce = false, playWhenReady = player.playWhenReady)
+        }
+    }
 
     /**
      * Switches playback.
@@ -260,6 +286,13 @@ class PlayerController(
      * that rapid presses collapse into a single tune. Pass false for a deliberate selection.
      */
     fun play(request: Request, debounce: Boolean = true) {
+        restartJob?.cancel()
+        stableJob?.cancel()
+        consecutiveFailures = 0
+        start(request, debounce, playWhenReady = true)
+    }
+
+    private fun start(request: Request, debounce: Boolean, playWhenReady: Boolean) {
         // Cancelling here is what makes fast channel-changing safe: the previous switch never
         // reaches the player, so we never stack prepares.
         switchJob?.cancel()
@@ -268,7 +301,6 @@ class PlayerController(
         switchJob = scope.launch {
             if (debounce) delay(switchDebounceMillis)
 
-            consecutiveFailures = 0
             httpFactory.setDefaultRequestProperties(mapOf("User-Agent" to request.userAgent))
             _state.value = State.Buffering(request.title)
 
@@ -294,7 +326,7 @@ class PlayerController(
                 if (!request.isLive && request.startPositionMillis > 0) {
                     seekTo(request.startPositionMillis)
                 }
-                playWhenReady = true
+                this.playWhenReady = playWhenReady
                 prepare()
             }
         }
@@ -361,6 +393,8 @@ class PlayerController(
 
     fun stop() {
         switchJob?.cancel()
+        restartJob?.cancel()
+        stableJob?.cancel()
         current = null
         player.stop()
         player.clearMediaItems()
@@ -369,6 +403,8 @@ class PlayerController(
 
     fun release() {
         switchJob?.cancel()
+        restartJob?.cancel()
+        stableJob?.cancel()
         player.release()
     }
 
@@ -385,6 +421,7 @@ class PlayerController(
         const val MAX_LOAD_RETRIES = 5
         const val MAX_AUTO_RESTARTS = 3
         const val AUTO_RESTART_DELAY_MILLIS = 1_500L
+        const val STABLE_PLAYBACK_MILLIS = 10_000L
 
         /**
          * Larger than ExoPlayer's defaults. IPTV sources are much twitchier than a CDN, and a

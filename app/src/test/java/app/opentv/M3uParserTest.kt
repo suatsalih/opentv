@@ -5,6 +5,7 @@
  */
 package app.opentv
 
+import app.opentv.data.parser.ChannelNameNormalizer
 import app.opentv.data.parser.M3uParser
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -84,8 +85,31 @@ class M3uParserTest {
 
         val result = M3uParser.parse(playlist, sourceId = 1)
 
-        assertThat(result.channels).hasSize(1)
-        assertThat(result.channels.single().name).isEqualTo("Channel SD")
+        assertThat(result.channels.map { it.name })
+            .containsExactly("Channel SD", "Channel HD").inOrder()
+        assertThat(result.channels.map { it.streamId }).containsNoDuplicates()
+        // The first entry's key is what existing favourites are stored against.
+        assertThat(result.channels.first().streamId).isEqualTo("tvg:dup")
+        assertThat(result.channels.map { it.epgChannelId }).containsExactly("dup", "dup")
+        assertThat(result.channels.map { ChannelNameNormalizer.normalize(it.name).groupKey }.distinct())
+            .hasSize(1)
+    }
+
+    @Test
+    fun `an exact repeat of a tvg-id and url is dropped`() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="dup",Channel
+            http://example.com/a.m3u8
+            #EXTINF:-1 tvg-id="dup",Channel HD
+            http://example.com/b.m3u8
+            #EXTINF:-1 tvg-id="dup",Channel HD
+            http://example.com/b.m3u8
+            #EXTINF:-1 tvg-id="dup",Channel
+            http://example.com/a.m3u8
+        """.trimIndent()
+
+        assertThat(M3uParser.parse(playlist, sourceId = 1).channels).hasSize(2)
     }
 
     @Test

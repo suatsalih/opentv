@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Phones: turn upright to leave full screen.** Rotating from landscape to portrait during Live TV
+  returns to the guide and previews the channel you were watching.
+- A channel that is down now stops retrying after a few goes and shows an error.
+- A live stream that ends unexpectedly is restarted instead of leaving a black screen.
+- Flicking quickly through channels always lands on the last one you chose.
+- Channel up/down keeps working after you pick a different quality.
+- Leaving the app (without picture-in-picture) now stops live TV and pauses films.
+- Your place in a film or episode is saved when you leave the player.
+- Fixed a possible crash in Movies and Shows categories with two providers.
+- Faster start-up and smoother Movies, Shows and TV guide screens, including while the guide updates.
+- The guide preview no longer cuts off after five minutes.
 - **Phones: swipe to change channel.** While watching Live TV full screen, swipe up or down to go
   to the previous or next channel.
 - **Stream quality in the player banner.** Shows the resolution actually playing, plus the quality

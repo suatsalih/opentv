@@ -7,6 +7,7 @@ package app.opentv.ui.vod
 
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -82,6 +83,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -94,11 +97,13 @@ import app.opentv.player.PlayerController
 import app.opentv.ui.theme.Button
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Plays a movie or episode: a single non-live stream, with resume and a proper transport bar.
@@ -169,15 +174,15 @@ fun VodPlayerScreen(
         val pos = player.currentPosition
         val dur = player.duration.takeIf { it > 0 } ?: return
         if (pos > 5_000) {
-            graph.playbackPositions.upsert(
-                app.opentv.data.model.PlaybackPosition(
-                    profileId = settings.activeProfileId.value,
-                    mediaKey = mediaKey,
-                    positionMillis = pos,
-                    durationMillis = dur,
-                    updatedAtMillis = System.currentTimeMillis(),
-                ),
+            val saved = app.opentv.data.model.PlaybackPosition(
+                profileId = settings.activeProfileId.value,
+                mediaKey = mediaKey,
+                positionMillis = pos,
+                durationMillis = dur,
+                updatedAtMillis = System.currentTimeMillis(),
             )
+            // The last save runs as the screen is torn down, so it must outlive scope.cancel().
+            withContext(NonCancellable) { graph.playbackPositions.upsert(saved) }
         }
     }
 
@@ -196,6 +201,21 @@ fun VodPlayerScreen(
         }
     }
 
+    // Leaving the app pauses the film. It stays paused on return until the viewer presses play.
+    val activity = context.findActivity() as? ComponentActivity
+    DisposableEffect(activity) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                paused = true
+                controlsVisible = true
+                controller.player.playWhenReady = false
+                scope.launch { savePosition() }
+            }
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
+
     LaunchedEffect(mediaKey) {
         val resumeFrom = graph.playbackPositions.get(settings.activeProfileId.value, mediaKey)
             ?.takeIf { !it.isFinished }?.positionMillis ?: 0L
@@ -209,6 +229,11 @@ fun VodPlayerScreen(
             ),
             debounce = false,
         )
+        // Left the app while the resume point was still loading: don't start playing unseen.
+        if (activity?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == false) {
+            paused = true
+            controller.player.playWhenReady = false
+        }
         while (isActive) {
             delay(15_000)
             savePosition()

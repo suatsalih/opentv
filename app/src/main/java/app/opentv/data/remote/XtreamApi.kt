@@ -46,7 +46,12 @@ class XtreamApi(
     private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true },
 ) {
 
-    class XtreamException(message: String, cause: Throwable? = null) : Exception(message, cause)
+    class XtreamException(
+        message: String,
+        cause: Throwable? = null,
+        /** True when the panel has nothing to give (404 or empty), rather than failing. */
+        val noContent: Boolean = false,
+    ) : Exception(message, cause)
 
     /** Verifies credentials and returns the account's expiry, if the panel reports one. */
     suspend fun authenticate(source: Source): AccountInfo = withContext(Dispatchers.IO) {
@@ -334,10 +339,12 @@ class XtreamApi(
 
         http.newCall(request(source, builder.build())).execute().use { response ->
             if (!response.isSuccessful) {
-                throw XtreamException(describeHttpFailure(response.code))
+                throw XtreamException(describeHttpFailure(response.code), noContent = response.code == 404)
             }
             val text = response.body?.string().orEmpty()
-            if (text.isBlank()) throw XtreamException("The server returned an empty response.")
+            if (text.isBlank()) {
+                throw XtreamException("The server returned an empty response.", noContent = true)
+            }
             return try {
                 json.parseToJsonElement(text)
             } catch (e: Exception) {

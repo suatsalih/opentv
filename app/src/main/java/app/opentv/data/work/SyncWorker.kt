@@ -55,7 +55,6 @@ class SyncWorker(
         // Guides sync as one pass across every enabled feed — provider guides, built-in
         // free sources and user URLs merge into a single guide, then the matcher runs.
         val summary = graph.epgRepository.syncAll(now)
-        if (summary.feedsFailed > 0) anyFailed = true
         Log.i(
             TAG,
             "Guide: ${summary.programmesWritten} programmes from ${summary.feedsSucceeded} " +
@@ -65,7 +64,8 @@ class SyncWorker(
         // Book any newly-revealed series-link airings from this fresh guide.
         runCatching { graph.recordingEngine.rescanSeriesRules() }
 
-        // A partial failure is still a retry — but the user keeps everything already on disk.
+        // Only a catalogue failure is retried: a retry re-downloads every catalogue, which one broken
+        // guide feed does not justify. Failed feeds are picked up by the next sync.
         return if (anyFailed) Result.retry() else Result.success()
     }
 
