@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Продолжить запись</string>
     <string name="rec_switch_channel_name">Автопереключение записи</string>
     <string name="rec_switch_channel_desc">Предупреждает перед переключением экрана на запланированную запись</string>
-    <string name="settings_section_metadata">Метаданные</string>
-    <string name="settings_tmdb_note">Вставьте свой бесплатный API-ключ TMDB, чтобы дополнить отсутствующие постеры, фоны, актёрский состав и описания в фильмах и сериалах. Он останется на этом устройстве.</string>
-    <string name="settings_tmdb_key_label">API-ключ TMDB</string>
-    <string name="settings_tmdb_save">Сохранить ключ</string>
-    <string name="settings_tmdb_saved">Ключ TMDB сохранён</string>
-    <string name="settings_tmdb_active">Активен</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

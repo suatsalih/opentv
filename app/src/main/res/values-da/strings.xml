@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Fortsæt optagelsen</string>
     <string name="rec_switch_channel_name">Automatisk optageskift</string>
     <string name="rec_switch_channel_desc">Advarer, før skærmen skifter til en planlagt optagelse</string>
-    <string name="settings_section_metadata">Metadata</string>
-    <string name="settings_tmdb_note">Indsæt din egen gratis TMDB API-nøgle for at udfylde manglende plakater, baggrundsbilleder, skuespillere og resuméer på Film og Serier. Den bliver på denne enhed.</string>
-    <string name="settings_tmdb_key_label">TMDB API-nøgle</string>
-    <string name="settings_tmdb_save">Gem nøgle</string>
-    <string name="settings_tmdb_saved">TMDB-nøgle gemt</string>
-    <string name="settings_tmdb_active">Aktiv</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

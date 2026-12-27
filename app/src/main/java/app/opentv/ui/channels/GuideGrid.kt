@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.channels
 
+import app.opentv.ui.theme.FitText
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.geometry.Offset
@@ -52,7 +53,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.opentv.R
@@ -228,7 +228,7 @@ private fun ChannelListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         row.primary.number?.let { num ->
-            Text(
+            FitText(
                 "$num",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -244,16 +244,15 @@ private fun ChannelListRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                FitText(
                     row.primary.shownName,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (row.variants.size > 1) {
                     Spacer(Modifier.width(8.dp))
-                    Text(
+                    FitText(
                         stringResource(R.string.guide_qualities_count, row.variants.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
@@ -263,13 +262,12 @@ private fun ChannelListRow(
             }
             Spacer(Modifier.height(2.dp))
             val nowProg = row.now
-            Text(
+            FitText(
                 text = nowProg?.let { "${clockFormat.format(Date(it.startUtcMillis))}  ${it.title}" }
                     ?: stringResource(R.string.guide_no_info),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             if (nowProg != null) {
                 Spacer(Modifier.height(6.dp))
@@ -290,12 +288,11 @@ private fun ChannelListRow(
             }
             row.next?.let { next ->
                 Spacer(Modifier.height(3.dp))
-                Text(
+                FitText(
                     stringResource(R.string.guide_next_prefix, clockFormat.format(Date(next.startUtcMillis)), next.title),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -321,12 +318,11 @@ private fun TimeHeader(
 ) {
     Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
         // The corner above the channel column says which group is showing, since the rail hides.
-        Text(
+        FitText(
             title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(channelColumn).padding(start = 12.dp),
         )
         Spacer(Modifier.width(CELL_GAP))
@@ -409,7 +405,7 @@ private fun GuideRow(
         ) {
             if (!compact) {
                 row.primary.number?.let { num ->
-                    Text(
+                    FitText(
                         "$num",
                         style = MaterialTheme.typography.labelMedium,
                         color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
@@ -426,16 +422,15 @@ private fun GuideRow(
                 Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(
+                FitText(
                     row.primary.shownName,
                     style = MaterialTheme.typography.titleMedium,
                     color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 if (row.variants.size > 1) {
-                    Text(
+                    FitText(
                         stringResource(R.string.guide_qualities_count, row.variants.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
@@ -550,13 +545,12 @@ private fun ProgrammeBlock(title: String, width: Dp, isNow: Boolean, progress: F
             .focusable()
             .clickable(onClick = onClick),
     ) {
-        Text(
+        FitText(
             title,
             style = MaterialTheme.typography.bodyMedium,
             color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
             else MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp),
         )
         // How far through the current programme we are — a live fill along the bottom edge.

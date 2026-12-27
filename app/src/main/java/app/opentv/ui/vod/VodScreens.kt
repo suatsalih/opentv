@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.vod
 
+import app.opentv.ui.theme.FitText
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -55,7 +56,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.opentv.R
@@ -299,12 +299,11 @@ private fun Hero(
                 .fillMaxWidth(0.65f)
                 .padding(24.dp),
         ) {
-            Text(
+            FitText(
                 title,
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
             val facts = listOfNotNull(
                 year?.toString(),
@@ -316,12 +315,11 @@ private fun Hero(
             }
             plot?.takeIf { it.isNotBlank() }?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(
+                FitText(
                     it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -441,13 +439,12 @@ internal fun SeriesPosterRow(title: String, series: List<Series>, onOpenSeries: 
 
 @Composable
 internal fun SectionHeader(title: String) {
-    Text(
+    FitText(
         title,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
     )
 }
@@ -518,15 +515,14 @@ internal fun PosterCard(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(
+        FitText(
             title,
             style = MaterialTheme.typography.bodyMedium,
             color = if (focused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         subtitle?.let {
-            Text(
+            FitText(
                 it,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -542,7 +538,7 @@ private fun Badge(text: String, modifier: Modifier = Modifier, highlight: Boolea
     val bg = if (highlight) MaterialTheme.colorScheme.primary
     else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.66f)
     val fg = if (highlight) MaterialTheme.colorScheme.onPrimary else androidx.compose.ui.graphics.Color.White
-    Text(
+    FitText(
         text,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.SemiBold,
@@ -612,12 +608,11 @@ private fun ResumeCard(item: VodViewModel.ResumeItem, onClick: () -> Unit) {
             )
         }
         Spacer(Modifier.height(6.dp))
-        Text(
+        FitText(
             item.title,
             style = MaterialTheme.typography.bodyMedium,
             color = if (focused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -703,7 +698,7 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
         selected -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Text(
+    FitText(
         label,
         style = MaterialTheme.typography.labelLarge,
         color = fg,

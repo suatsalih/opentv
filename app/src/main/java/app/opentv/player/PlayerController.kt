@@ -5,12 +5,15 @@
  */
 package app.opentv.player
 
+import app.opentv.R
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.effect.Contrast
+import androidx.media3.effect.HslAdjustment
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -88,6 +91,10 @@ class PlayerController(
      * is a network round-trip — rides over the gaps instead of stalling on every one.
      */
     private val liveRecording: Boolean = false,
+    /** Lifts colour and contrast on the GPU. False leaves the decoder's picture untouched. */
+    private val vivid: Boolean = false,
+    /** Called when this device turns out to be unable to apply [vivid]. */
+    private val onVividUnsupported: () -> Unit = {},
 ) {
 
     /** Channel-surf debounce for this controller — longer for the preview so browsing is calm. */
@@ -254,6 +261,8 @@ class PlayerController(
         )
         .build()
         .apply {
+            // Has to be set before the first prepare.
+            if (vivid) setVideoEffects(listOf(HslAdjustment.Builder().adjustSaturation(18f).build(), Contrast(0.08f)))
             addListener(object : Player.Listener {
                 override fun onTracksChanged(tracks: Tracks) {
                     _tracks.value = tracks
@@ -289,6 +298,20 @@ class PlayerController(
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
+                    if (vivid && (error.errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED ||
+                            error.errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED)
+                    ) {
+                        onVividUnsupported()
+                        // No url, so the screen doesn't mistake this for a bad stream and fall back.
+                        _state.value = State.Error(
+                            title = current?.title.orEmpty(),
+                            message = context.getString(R.string.player_vivid_unsupported),
+                            canRetry = false,
+                            url = "",
+                            scope = FallbackScope.ANY,
+                        )
+                        return
+                    }
                     // Falling out of the live window is not a fault: rejoin at the live edge.
                     if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW &&
                         liveWindowRecoveries < MAX_LIVE_WINDOW_RECOVERIES

@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.vod
 
+import app.opentv.ui.theme.FitText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.opentv.R
@@ -59,12 +59,11 @@ fun PersonScreen(
     BackHandler { onBack() }
 
     Column(Modifier.fillMaxSize()) {
-        Text(
+        FitText(
             stringResource(R.string.vod_person_title, name),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
         )
 

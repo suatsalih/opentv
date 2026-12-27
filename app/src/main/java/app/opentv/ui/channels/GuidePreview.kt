@@ -5,10 +5,11 @@
  */
 package app.opentv.ui.channels
 
+import app.opentv.ui.theme.FitText
+import app.opentv.ui.theme.AutoScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import android.view.ViewGroup
 import androidx.annotation.OptIn
@@ -54,7 +57,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
@@ -90,6 +92,7 @@ import java.util.Locale
  * shows something rather than a black hole.
  */
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GuidePreview(
     row: ChannelsViewModel.Row?,
@@ -179,18 +182,17 @@ fun GuidePreview(
                         .padding(start = 14.dp, end = 14.dp, top = 24.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
+                    FitText(
                         row.primary.number?.let { "$it · ${row.primary.shownName}" } ?: row.primary.shownName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                     if (row.variants.size > 1) {
                         Spacer(Modifier.width(8.dp))
-                        Text(
+                        FitText(
                             stringResource(R.string.guide_qualities_count, row.variants.size),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White.copy(alpha = 0.8f),
@@ -211,7 +213,7 @@ fun GuidePreview(
                 style = MaterialTheme.typography.titleMedium,
             )
         } else if (nowProg != null) {
-            Text(
+            FitText(
                 stringResource(
                     R.string.guide_now_title,
                     "${formatTime(nowProg.startUtcMillis)} – ${formatTime(nowProg.endUtcMillis)}",
@@ -220,11 +222,10 @@ fun GuidePreview(
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
             )
-            Text(
+            FitText(
                 nowProg.title,
                 style = MaterialTheme.typography.headlineMedium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(6.dp))
             LinearProgressIndicator(
@@ -233,13 +234,11 @@ fun GuidePreview(
             )
             nowProg.description?.takeIf { it.isNotBlank() }?.let { synopsis ->
                 Spacer(Modifier.height(8.dp))
-                Text(
+                FitText(
                     synopsis,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    // Short screens only have room for one line.
-                    maxLines = if (paneHeight < 210.dp) 1 else 2,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = Int.MAX_VALUE,
                 )
             }
         } else {
@@ -251,22 +250,17 @@ fun GuidePreview(
         }
         row?.next?.let { next ->
             Spacer(Modifier.height(4.dp))
-            Text(
+            FitText(
                 stringResource(R.string.guide_next_prefix, formatTime(next.startUtcMillis), next.title),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 
     val actions: @Composable () -> Unit = {
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (row != null) {
                 // On a narrow screen the picture itself is the Watch button.
                 if (!narrow) {
@@ -297,26 +291,28 @@ fun GuidePreview(
             // ---- Day navigation (Sky Q-style): ‹ Today › ----------------------------
             // Only shown once the caller wires a label in; keeps older callers unchanged.
             if (dayLabel.isNotEmpty()) {
-                Spacer(Modifier.width(8.dp))
-                IconButton(onClick = onPrevDay, enabled = canGoPrevDay) {
-                    Icon(
-                        Icons.Default.KeyboardArrowLeft,
-                        contentDescription = stringResource(R.string.guide_prev_day),
-                        tint = if (canGoPrevDay) MaterialTheme.colorScheme.onSurface
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                // Kept together so the day never splits from its arrows.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onPrevDay, enabled = canGoPrevDay) {
+                        Icon(
+                            Icons.Default.KeyboardArrowLeft,
+                            contentDescription = stringResource(R.string.guide_prev_day),
+                            tint = if (canGoPrevDay) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                        )
+                    }
+                    FitText(
+                        dayLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
                     )
-                }
-                Text(
-                    dayLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-                IconButton(onClick = onNextDay) {
-                    Icon(
-                        Icons.Default.KeyboardArrowRight,
-                        contentDescription = stringResource(R.string.guide_next_day),
-                    )
+                    IconButton(onClick = onNextDay) {
+                        Icon(
+                            Icons.Default.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.guide_next_day),
+                        )
+                    }
                 }
             }
         }
@@ -339,7 +335,10 @@ fun GuidePreview(
             video(Modifier.fillMaxHeight().aspectRatio(16f / 9f))
             Spacer(Modifier.width(20.dp))
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) { details() }
+                // Scrolls by itself when a short screen can't show all the details at once.
+                val detailScroll = rememberScrollState()
+                AutoScroll(detailScroll, row?.now)
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(detailScroll, enabled = false)) { details() }
                 actions()
             }
         }

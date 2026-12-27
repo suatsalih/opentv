@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.channels
 
+import app.opentv.ui.theme.FitText
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.animateDpAsState
@@ -56,7 +57,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
@@ -540,12 +540,11 @@ fun HomeScreen(
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(24.dp),
             ) {
-                Text(
+                FitText(
                     programme.title,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -744,20 +743,18 @@ fun HomeScreen(
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(20.dp),
             ) {
-                Text(
+                FitText(
                     channel.shownName,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 nowProg?.let {
-                    Text(
+                    FitText(
                         stringResource(R.string.guide_now_title, it.title),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Spacer(Modifier.height(14.dp))
@@ -936,14 +933,13 @@ private fun QualityChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Text(
+    FitText(
         text = label,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
         else MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
@@ -989,14 +985,13 @@ private fun ChannelRow(
         Column(Modifier.weight(1f)) {
             // Logo, name, guide — and nothing else. Quality is a playback decision;
             // its switch lives in the player, not as clutter on every row.
-            Text(
+            FitText(
                 row.primary.shownName,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
-            Text(
+            FitText(
                 text = row.now?.let { "${formatTime(it.startUtcMillis)}  ${it.title}" }
                     // Honest rather than blank. A user who sees this on every channel knows
                     // the guide is the problem, not their provider.
@@ -1004,7 +999,6 @@ private fun ChannelRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             row.now?.let { programme ->
                 Spacer(Modifier.height(6.dp))
@@ -1017,12 +1011,11 @@ private fun ChannelRow(
             }
             row.next?.let { next ->
                 Spacer(Modifier.height(4.dp))
-                Text(
+                FitText(
                     stringResource(R.string.guide_next_prefix, formatTime(next.startUtcMillis), next.title),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

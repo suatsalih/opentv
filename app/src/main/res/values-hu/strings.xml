@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Felvétel folytatása</string>
     <string name="rec_switch_channel_name">Felvétel automatikus váltása</string>
     <string name="rec_switch_channel_desc">Figyelmeztet, mielőtt a képernyő átvált egy ütemezett felvételre</string>
-    <string name="settings_section_metadata">Metaadatok</string>
-    <string name="settings_tmdb_note">Illessze be saját ingyenes TMDB API-kulcsát a hiányzó plakátok, háttérképek, szereplők és ismertetők kiegészítéséhez a Filmek &amp; Sorozatok részben. Az eszközön marad.</string>
-    <string name="settings_tmdb_key_label">TMDB API-kulcs</string>
-    <string name="settings_tmdb_save">Kulcs mentése</string>
-    <string name="settings_tmdb_saved">TMDB-kulcs elmentve</string>
-    <string name="settings_tmdb_active">Aktív</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

@@ -5,6 +5,7 @@
  */
 package app.opentv.ui
 
+import app.opentv.ui.theme.FitText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import app.opentv.premium.Premium
@@ -60,7 +61,6 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.opentv.data.model.Channel
 import app.opentv.data.model.Movie
@@ -302,13 +302,12 @@ private fun NavRail(
             )
             if (expanded) {
                 Spacer(Modifier.width(12.dp))
-                Text(
+                FitText(
                     "OpenTV",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -359,13 +358,12 @@ private fun RailItem(
         Icon(icon, contentDescription = label, tint = tint)
         if (expanded) {
             Spacer(Modifier.width(14.dp))
-            Text(
+            FitText(
                 label,
                 style = MaterialTheme.typography.titleMedium,
                 color = tint,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Aufnahme fortsetzen</string>
     <string name="rec_switch_channel_name">Automatischer Aufnahmewechsel</string>
     <string name="rec_switch_channel_desc">Warnt, bevor der Bildschirm zu einer geplanten Aufnahme wechselt</string>
-    <string name="settings_section_metadata">Metadaten</string>
-    <string name="settings_tmdb_note">Füge deinen eigenen kostenlosen TMDB-API-Schlüssel ein, um fehlende Poster, Hintergrundbilder, Besetzungen und Zusammenfassungen bei Filmen &amp; Serien zu ergänzen. Er bleibt auf diesem Gerät.</string>
-    <string name="settings_tmdb_key_label">TMDB-API-Schlüssel</string>
-    <string name="settings_tmdb_save">Schlüssel speichern</string>
-    <string name="settings_tmdb_saved">TMDB-Schlüssel gespeichert</string>
-    <string name="settings_tmdb_active">Aktiv</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

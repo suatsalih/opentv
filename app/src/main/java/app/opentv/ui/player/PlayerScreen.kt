@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.player
 
+import app.opentv.ui.theme.FitText
 import android.os.SystemClock
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -20,7 +21,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,7 +92,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.layout.onSizeChanged
@@ -150,6 +151,7 @@ import java.util.Locale
  * when the renderer is merely enabled and left to guess a language.
  */
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(
     channelId: Long?,
@@ -167,6 +169,8 @@ fun PlayerScreen(
             subtitlesEnabled = settings.subtitlesEnabled.value,
             // Opt-in shallow DVR so the transport's pause/rewind actually holds on a live stream.
             dvr = settings.livePauseEnabled.value,
+            vivid = settings.vividPicture.value,
+            onVividUnsupported = { settings.setVividPicture(false) },
         )
     }
     val state by controller.state.collectAsState()
@@ -760,17 +764,16 @@ fun PlayerScreen(
                         variants.firstOrNull { it.id == currentId }?.qualityLabel?.takeIf { it.isNotEmpty() },
                     ).joinToString(" · ")
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
+                        FitText(
                             channelTitle,
                             style = MaterialTheme.typography.headlineSmall,
                             color = Color.White,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
                         if (quality.isNotEmpty()) {
                             Spacer(Modifier.width(12.dp))
-                            Text(
+                            FitText(
                                 quality,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = Color.White.copy(alpha = 0.85f),
@@ -785,16 +788,15 @@ fun PlayerScreen(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                // Scrolls when a narrow screen can't fit every button; focus brings one into view.
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
+                // Buttons that don't fit on one line move to the next, so none is ever cut off.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (controller.isSeekable) {
                         BarChip(Icons.Filled.FastRewind, stringResource(R.string.player_rewind), false) {
                             controller.seekBackward(); interaction++
                         }
-                        Spacer(Modifier.width(10.dp))
                     }
                     BarChip(
                         icon = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
@@ -807,31 +809,25 @@ fun PlayerScreen(
                         interaction++
                     }
                     if (controller.isSeekable) {
-                        Spacer(Modifier.width(10.dp))
                         BarChip(Icons.Filled.FastForward, stringResource(R.string.player_forward), false) {
                             controller.seekForward(); interaction++
                         }
                     }
 
-                    Spacer(Modifier.width(20.dp))
                     BarChip(Icons.Filled.Subtitles, stringResource(R.string.player_subtitles), panel == Panel.SUBTITLES) {
                         panel = if (panel == Panel.SUBTITLES) Panel.NONE else Panel.SUBTITLES; interaction++
                     }
-                    Spacer(Modifier.width(10.dp))
                     BarChip(Icons.Filled.Audiotrack, stringResource(R.string.player_audio), panel == Panel.AUDIO) {
                         panel = if (panel == Panel.AUDIO) Panel.NONE else Panel.AUDIO; interaction++
                     }
                     if (variants.size > 1) {
-                        Spacer(Modifier.width(10.dp))
                         BarChip(Icons.Filled.HighQuality, stringResource(R.string.player_quality), panel == Panel.QUALITY) {
                             panel = if (panel == Panel.QUALITY) Panel.NONE else Panel.QUALITY; interaction++
                         }
                     }
-                    Spacer(Modifier.width(10.dp))
                     BarChip(Icons.Filled.AspectRatio, stringResource(R.string.player_aspect), panel == Panel.ASPECT) {
                         panel = if (panel == Panel.ASPECT) Panel.NONE else Panel.ASPECT; interaction++
                     }
-                    Spacer(Modifier.width(10.dp))
                     val recordingThis = activeRecordings.any { it.channelId == currentId }
                     BarChip(
                         icon = Icons.Filled.FiberManualRecord,
@@ -840,7 +836,6 @@ fun PlayerScreen(
                         iconTint = Color(0xFFE53935),
                     ) { toggleRecord() }
                     if (pipSupported) {
-                        Spacer(Modifier.width(10.dp))
                         BarChip(Icons.Filled.PictureInPictureAlt, stringResource(R.string.player_pop_out), false) {
                             (context.findActivity() as? app.opentv.MainActivity)?.enterPipNow()
                             interaction++
@@ -945,7 +940,7 @@ private fun ChannelListRow(
     ) {
         // A "Last" tag, or the channel number if the provider gives one — a fixed-width slot so
         // the logos and names line up down the list.
-        Text(
+        FitText(
             leadingLabel ?: item.number?.toString().orEmpty(),
             style = MaterialTheme.typography.labelMedium,
             color = fg.copy(alpha = 0.7f),
@@ -958,7 +953,7 @@ private fun ChannelListRow(
             modifier = Modifier.size(32.dp).clip(RoundedCornerShape(4.dp)),
         )
         Spacer(Modifier.width(12.dp))
-        Text(item.name, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        FitText(item.name, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1)
     }
 }
 
@@ -1157,10 +1152,10 @@ private fun BarChip(
                 else Modifier,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = label, tint = if (focused) content else (iconTint ?: content))
+        Icon(icon, contentDescription = label, tint = if (focused) content else (iconTint ?: content), modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = content)
     }

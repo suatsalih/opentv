@@ -2,4 +2,7 @@
 <resources>
     <string name="player_reconnecting" translatable="false">Reconnecting…</string>
     <string name="player_fallback_notice" translatable="false">That stream failed — switched to another version</string>
+    <string name="settings_vivid_title" translatable="false">Vivid picture</string>
+    <string name="settings_vivid_subtitle" translatable="false">Richer colour and contrast in the full-screen player. Turn off if video stutters.</string>
+    <string name="player_vivid_unsupported" translatable="false">This device can\'t show Vivid picture, so it has been turned off. Open the channel again.</string>
 </resources>

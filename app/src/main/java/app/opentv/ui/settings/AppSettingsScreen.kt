@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -62,6 +61,7 @@ fun AppSettingsScreen(onBack: () -> Unit) {
     val channelLayout by settings.channelLayout.collectAsState()
     val previewVideo by settings.guidePreviewVideo.collectAsState()
     val previewSound by settings.guidePreviewSound.collectAsState()
+    val vivid by settings.vividPicture.collectAsState()
     val captions by settings.subtitlesEnabled.collectAsState()
     val resumeLast by settings.resumeLastChannel.collectAsState()
     val language by settings.languageTag.collectAsState()
@@ -200,6 +200,12 @@ fun AppSettingsScreen(onBack: () -> Unit) {
                 onToggle = settings::setSubtitlesEnabled,
             )
             ToggleRow(
+                title = stringResource(R.string.settings_vivid_title),
+                subtitle = stringResource(R.string.settings_vivid_subtitle),
+                checked = vivid,
+                onToggle = settings::setVividPicture,
+            )
+            ToggleRow(
                 title = stringResource(R.string.settings_resume_title),
                 subtitle = stringResource(R.string.settings_resume_subtitle),
                 checked = resumeLast,
@@ -209,55 +215,7 @@ fun AppSettingsScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.height(16.dp))
 
-        TmdbKeySection(settings)
-
-        Spacer(Modifier.height(16.dp))
-
         SleepTimerSection()
-    }
-}
-
-/**
- * Optional TMDB back-fill. The user pastes their own free key; it is stored on-device in
- * [AppSettings] and used to fill posters/backdrops/synopsis/cast a provider left blank. Empty by
- * default, so the feature is off until opted into.
- */
-@Composable
-private fun TmdbKeySection(settings: AppSettings) {
-    val context = LocalContext.current
-    val savedKey by settings.tmdbApiKey.collectAsState()
-    var field by remember(savedKey) { mutableStateOf(savedKey) }
-    val savedMessage = stringResource(R.string.settings_tmdb_saved)
-
-    SettingsSection(stringResource(R.string.settings_section_metadata)) {
-        Text(
-            stringResource(R.string.settings_tmdb_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = field,
-            onValueChange = { field = it.trim() },
-            singleLine = true,
-            label = { Text(stringResource(R.string.settings_tmdb_key_label)) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = {
-                settings.setTmdbApiKey(field)
-                Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
-            }) { Text(stringResource(R.string.settings_tmdb_save)) }
-            if (savedKey.isNotBlank()) {
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    stringResource(R.string.settings_tmdb_active),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
     }
 }
 

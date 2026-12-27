@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">रिकॉर्डिंग जारी रखें</string>
     <string name="rec_switch_channel_name">रिकॉर्डिंग ऑटो-स्विच</string>
     <string name="rec_switch_channel_desc">किसी शेड्यूल्ड रिकॉर्डिंग पर स्क्रीन स्विच करने से पहले चेतावनी देता है</string>
-    <string name="settings_section_metadata">मेटाडेटा</string>
-    <string name="settings_tmdb_note">फ़िल्में और शोज़ में छूटे हुए पोस्टर, बैकड्रॉप, कलाकार और सारांश भरने के लिए अपनी खुद की मुफ़्त TMDB API कुंजी पेस्ट करें। यह इसी डिवाइस पर रहती है।</string>
-    <string name="settings_tmdb_key_label">TMDB API कुंजी</string>
-    <string name="settings_tmdb_save">कुंजी सेव करें</string>
-    <string name="settings_tmdb_saved">TMDB कुंजी सेव की गई</string>
-    <string name="settings_tmdb_active">सक्रिय</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

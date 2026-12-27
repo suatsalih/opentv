@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Nothing is cut off.** Long text shrinks to fit, then scrolls; player buttons wrap onto a new line.
+- **Vivid picture.** Richer colour and contrast in the full-screen player, with a switch in Settings.
+- The TMDB metadata panel has been removed from Settings.
 - **A new look.** Darker, rounded panels, clearer remote focus, a bigger Live TV preview, a line
   marking the current time in the guide, a featured title on Movies and Shows, and Settings in cards.
 - **New app icon**, TV banner and themed-icon support.

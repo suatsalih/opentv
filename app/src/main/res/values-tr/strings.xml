@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Kayda devam et</string>
     <string name="rec_switch_channel_name">Kayıt otomatik geçişi</string>
     <string name="rec_switch_channel_desc">Ekran planlanan bir kayda geçmeden önce uyarır</string>
-    <string name="settings_section_metadata">Meta veriler</string>
-    <string name="settings_tmdb_note">Filmler ve Diziler\'de eksik posterleri, arka planları, oyuncu kadrolarını ve özetleri tamamlamak için kendi ücretsiz TMDB API anahtarınızı yapıştırın. Bu cihazda kalır.</string>
-    <string name="settings_tmdb_key_label">TMDB API anahtarı</string>
-    <string name="settings_tmdb_save">Anahtarı kaydet</string>
-    <string name="settings_tmdb_saved">TMDB anahtarı kaydedildi</string>
-    <string name="settings_tmdb_active">Aktif</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

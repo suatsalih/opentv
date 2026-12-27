@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Continuă înregistrarea</string>
     <string name="rec_switch_channel_name">Comutare automată la înregistrare</string>
     <string name="rec_switch_channel_desc">Avertizează înainte de a comuta ecranul la o înregistrare programată</string>
-    <string name="settings_section_metadata">Metadate</string>
-    <string name="settings_tmdb_note">Lipește propria cheie API TMDB gratuită pentru a completa posterele, fundalurile, distribuția și sinopsisurile lipsă la Filme &amp; Seriale. Rămâne pe acest dispozitiv.</string>
-    <string name="settings_tmdb_key_label">Cheie API TMDB</string>
-    <string name="settings_tmdb_save">Salvează cheia</string>
-    <string name="settings_tmdb_saved">Cheia TMDB a fost salvată</string>
-    <string name="settings_tmdb_active">Activ</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>
