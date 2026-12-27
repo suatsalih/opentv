@@ -1,6 +1,6 @@
 # OpenTV
 
-**An open-source IPTV player for Android TV, Google TV, phones and tablets — [on Google Play](https://play.google.com/store/apps/details?id=io.github.suatsalih.opentv).**
+**An open-source IPTV player for Android TV, Google TV, phones and tablets.**
 
 No account. No subscription. No server of ours between you and your provider.
 
@@ -9,9 +9,7 @@ No account. No subscription. No server of ours between you and your provider.
 
 ---
 
-> **Get OpenTV on [Google Play](https://play.google.com/store/apps/details?id=io.github.suatsalih.opentv).**
-> Live TV and the guide are free; OpenTV Premium is a one-off purchase, not a subscription.
-> This repository is the source code — no APKs are published here.
+> **OpenTV is not on Google Play yet.** To use it now, [build it yourself](#build-it-yourself).
 
 ## Why this exists
 
@@ -75,10 +73,8 @@ Open-source through and through — the About screen carries the licence, the li
 
 ## Install
 
-**→ [OpenTV on Google Play](https://play.google.com/store/apps/details?id=io.github.suatsalih.opentv)** — for Android TV, Google TV, phones and tablets.
-
-Google Play is the only place OpenTV is distributed. This repository publishes the source code,
-as the GPL requires, and no ready-made APKs; if you want a build of your own, see below.
+There is no store download yet. Build it from source as below; the `github` edition has every
+feature unlocked.
 
 ## Build it yourself
 
@@ -122,10 +118,9 @@ guessing. If a channel fails on your setup, [open an issue](../../issues/new/cho
 
 ## Supporting the project
 
-OpenTV is distributed through [Google Play](https://play.google.com/store/apps/details?id=io.github.suatsalih.opentv). Live TV and the guide with one provider
-are free; **OpenTV Premium** — one payment, no subscription — adds several providers, catch-up,
-recording, movies & series and profiles. That is how the project is supported. See
-[docs/PLAY_STORE.md](docs/PLAY_STORE.md).
+The planned Google Play edition will keep live TV and the guide with one provider free, and add
+**OpenTV Premium** — one payment, no subscription — for several providers, catch-up, recording,
+movies & series and profiles. See [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
 
 It does not sell a "lifetime" promise — the failure mode this project was built in response to
 is a promise nobody could keep, so we are not making one. And because the source is GPL, the
