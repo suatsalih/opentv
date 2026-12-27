@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The GitHub edition is now a separate app, "OpenTV GitHub", so Google Play no longer tries to update it. Add your provider again after installing it.
+- The GitHub edition is now a separate app (still named OpenTV), so Google Play no longer tries to update it. Add your provider again after installing it.
 - Channels show a picture sooner after you change channel.
 - Channels whose sound the device can't decode (for example AC-3) are no longer silent.
 - A `get.php` playlist link is now added as the Xtream account behind it, so movies and series load.
