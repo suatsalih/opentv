@@ -231,8 +231,8 @@ private fun ChannelListRow(
     ) {
         row.primary.number?.let { num ->
             FitText(
-                passes = GRID_SCROLL_PASSES,
                 "$num",
+                passes = GRID_SCROLL_PASSES,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -248,8 +248,8 @@ private fun ChannelListRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FitText(
-                    passes = GRID_SCROLL_PASSES,
                     row.primary.shownName,
+                    passes = GRID_SCROLL_PASSES,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     modifier = Modifier.weight(1f, fill = false),
@@ -257,8 +257,8 @@ private fun ChannelListRow(
                 if (row.variants.size > 1) {
                     Spacer(Modifier.width(8.dp))
                     FitText(
-                        passes = GRID_SCROLL_PASSES,
                         stringResource(R.string.guide_qualities_count, row.variants.size),
+                        passes = GRID_SCROLL_PASSES,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -268,9 +268,9 @@ private fun ChannelListRow(
             Spacer(Modifier.height(2.dp))
             val nowProg = row.now
             FitText(
-                passes = GRID_SCROLL_PASSES,
                 text = nowProg?.let { "${clockFormat.format(Date(it.startUtcMillis))}  ${it.title}" }
                     ?: stringResource(R.string.guide_no_info),
+                passes = GRID_SCROLL_PASSES,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -295,8 +295,8 @@ private fun ChannelListRow(
             row.next?.let { next ->
                 Spacer(Modifier.height(3.dp))
                 FitText(
-                    passes = GRID_SCROLL_PASSES,
                     stringResource(R.string.guide_next_prefix, clockFormat.format(Date(next.startUtcMillis)), next.title),
+                    passes = GRID_SCROLL_PASSES,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     maxLines = 1,
@@ -326,8 +326,8 @@ private fun TimeHeader(
     Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
         // The corner above the channel column says which group is showing, since the rail hides.
         FitText(
-            passes = GRID_SCROLL_PASSES,
             title,
+            passes = GRID_SCROLL_PASSES,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -414,8 +414,8 @@ private fun GuideRow(
             if (!compact) {
                 row.primary.number?.let { num ->
                     FitText(
-                        passes = GRID_SCROLL_PASSES,
                         "$num",
+                        passes = GRID_SCROLL_PASSES,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -432,8 +432,8 @@ private fun GuideRow(
             }
             Column(Modifier.weight(1f)) {
                 FitText(
-                    passes = GRID_SCROLL_PASSES,
                     row.primary.shownName,
+                    passes = GRID_SCROLL_PASSES,
                     style = MaterialTheme.typography.titleMedium,
                     color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurface,
@@ -441,8 +441,8 @@ private fun GuideRow(
                 )
                 if (row.variants.size > 1) {
                     FitText(
-                        passes = GRID_SCROLL_PASSES,
                         stringResource(R.string.guide_qualities_count, row.variants.size),
+                        passes = GRID_SCROLL_PASSES,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.primary,
@@ -557,8 +557,8 @@ private fun ProgrammeBlock(title: String, width: Dp, isNow: Boolean, progress: F
             .clickable(onClick = onClick),
     ) {
         FitText(
-            passes = GRID_SCROLL_PASSES,
             title,
+            passes = GRID_SCROLL_PASSES,
             style = MaterialTheme.typography.bodyMedium,
             color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
             else MaterialTheme.colorScheme.onSurface,
