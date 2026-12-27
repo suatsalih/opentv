@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A channel that opens with sound but no picture now reconnects by itself.
+- Leaving the app during a film closes the connection to your provider.
 - The GitHub edition is now a separate app (still named OpenTV), so Google Play no longer tries to update it. Add your provider again after installing it.
 - Channels show a picture sooner after you change channel.
 - Channels whose sound the device can't decode (for example AC-3) are no longer silent.

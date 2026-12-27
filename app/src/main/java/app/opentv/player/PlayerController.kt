@@ -132,6 +132,8 @@ class PlayerController(
     private var restartJob: Job? = null
     private var stableJob: Job? = null
     private var watchdogJob: Job? = null
+    private var noVideoJob: Job? = null
+    private var noVideoRetries = 0
     private var stalls = 0
     private var recoveries = 0
     private var liveWindowRecoveries = 0
@@ -273,6 +275,7 @@ class PlayerController(
             addListener(object : Player.Listener {
                 override fun onTracksChanged(tracks: Tracks) {
                     _tracks.value = tracks
+                    retryIfNoPicture(tracks)
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -393,6 +396,24 @@ class PlayerController(
     }
 
     /** A live picture that stops moving while the player still says READY is a stall too. */
+    /**
+     * Some providers now and then open a TV channel with sound only; connecting again usually
+     * brings the picture. Bounded, because a radio channel never has one.
+     */
+    private fun retryIfNoPicture(tracks: Tracks) {
+        noVideoJob?.cancel()
+        val request = current ?: return
+        if (!request.isLive || preview || liveRecording || noVideoRetries >= MAX_NO_VIDEO_RETRIES) return
+        if (!tracks.containsType(C.TRACK_TYPE_AUDIO) || tracks.containsType(C.TRACK_TYPE_VIDEO)) return
+        noVideoJob = scope.launch {
+            delay(NO_VIDEO_MILLIS)
+            if (current != request) return@launch
+            noVideoRetries++
+            _state.value = State.Buffering(request.title, reconnecting = true)
+            scheduleRestart(request)
+        }
+    }
+
     private fun startFreezeWatch() {
         watchdogJob?.cancel()
         val request = current ?: return
@@ -476,6 +497,8 @@ class PlayerController(
         stalls = 0
         recoveries = 0
         liveWindowRecoveries = 0
+        noVideoJob?.cancel()
+        noVideoRetries = 0
         start(request, debounce, playWhenReady)
     }
 
@@ -579,6 +602,7 @@ class PlayerController(
     }
 
     fun stop() {
+        noVideoJob?.cancel()
         switchJob?.cancel()
         restartJob?.cancel()
         stableJob?.cancel()
@@ -590,6 +614,7 @@ class PlayerController(
     }
 
     fun release() {
+        noVideoJob?.cancel()
         switchJob?.cancel()
         restartJob?.cancel()
         stableJob?.cancel()
@@ -655,6 +680,9 @@ class PlayerController(
         // Guide-preview tuning: start fast and don't hoard buffer (the preview is muted and
         // low-stakes), and debounce so scrolling the list doesn't tune to every channel in
         // passing. The buffer must be at least both playback thresholds.
+        const val NO_VIDEO_MILLIS = 3_000L
+        const val MAX_NO_VIDEO_RETRIES = 2
+
         const val PREVIEW_BUFFER_MILLIS = 15_000
         const val PREVIEW_BUFFER_FOR_PLAYBACK_MILLIS = 1_000
         const val PREVIEW_BUFFER_AFTER_REBUFFER_MILLIS = 2_000

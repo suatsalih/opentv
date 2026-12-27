@@ -205,15 +205,24 @@ fun VodPlayerScreen(
         }
     }
 
-    // Leaving the app pauses the film. It stays paused on return until the viewer presses play.
+    // Leaving the app pauses the film and closes the connection, which may be the account's only
+    // one. It stays paused on return until the viewer presses play.
     val activity = context.findActivity() as? ComponentActivity
     DisposableEffect(activity) {
+        var stopped = false
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
+            if (event == Lifecycle.Event.ON_START && stopped) {
+                stopped = false
+                // stop() kept the item and position, so this carries on from the same place.
+                controller.player.prepare()
+            } else if (event == Lifecycle.Event.ON_STOP) {
+                stopped = true
                 paused = true
                 controlsVisible = true
                 controller.player.playWhenReady = false
+                // Saved first: the position is read before the player lets go of the stream.
                 scope.launch { savePosition() }
+                controller.player.stop()
             }
         }
         activity?.lifecycle?.addObserver(observer)
