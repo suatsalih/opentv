@@ -377,7 +377,7 @@ class AppSettings private constructor(context: Context) {
      * credentials, used to fill in artwork/metadata a provider left blank. Blank = the TMDB
      * fallback is off. Each user brings their own key, so no single key carries everyone's traffic.
      */
-    private val _vividPicture = MutableStateFlow(prefs.getBoolean(KEY_VIVID_PICTURE, true))
+    private val _vividPicture = MutableStateFlow(prefs.getBoolean(KEY_VIVID_PICTURE, false))
     val vividPicture: StateFlow<Boolean> = _vividPicture.asStateFlow()
 
     fun setVividPicture(enabled: Boolean) {

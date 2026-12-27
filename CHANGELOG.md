@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Nothing is cut off.** Long text shrinks to fit, then scrolls; player buttons wrap onto a new line.
-- **Vivid picture.** Richer colour and contrast in the full-screen player, with a switch in Settings.
+- **Vivid picture.** Optional richer colour and contrast in the full-screen player, off by default.
+- After a crash, the next launch shows what went wrong. Nothing is sent anywhere.
 - The TMDB metadata panel has been removed from Settings.
 - **A new look.** Darker, rounded panels, clearer remote focus, a bigger Live TV preview, a line
   marking the current time in the guide, a featured title on Movies and Shows, and Settings in cards.

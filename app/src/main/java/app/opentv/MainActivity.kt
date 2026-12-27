@@ -5,6 +5,8 @@
  */
 package app.opentv
 
+import app.opentv.ui.CrashScreen
+import app.opentv.core.CrashReport
 import android.app.PictureInPictureParams
 import android.app.UiModeManager
 import android.content.Context
@@ -121,7 +123,16 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                        PhoneScale(isTelevision) { OpenTvApp(isTelevision = isTelevision) }
+                        var crash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
+                        val report = crash
+                        if (report != null) {
+                            CrashScreen(report) {
+                                CrashReport.dismiss(this@MainActivity)
+                                crash = null
+                            }
+                        } else {
+                            PhoneScale(isTelevision) { OpenTvApp(isTelevision = isTelevision) }
+                        }
                     }
                 }
             }
