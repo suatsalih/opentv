@@ -265,10 +265,10 @@ fun PlayerScreen(
         interaction++
     }
 
-    suspend fun startTune(channel: Channel, keep: Boolean = true) = coroutineScope {
+    suspend fun startTune(channel: Channel, keep: Boolean = true, startPaused: Boolean = false) = coroutineScope {
         currentId = channel.id
         pendingTitle = null
-        paused = false
+        paused = startPaused
         // A fallback copy isn't remembered: the guide should still come back to the channel picked.
         if (keep) settings.lastChannelId = channel.id
         val source = graph.sourceRepository.byId(channel.sourceId)
@@ -291,6 +291,7 @@ fun PlayerScreen(
                 },
             ),
             debounce = false,
+            playWhenReady = !startPaused,
         )
     }
 
@@ -320,6 +321,8 @@ fun PlayerScreen(
             val found = graph.catalogRepository.variants(channel)
             ensureActive()
             variants = found
+            // The channel asked for is the one to come back to, whichever copy ends up playing.
+            settings.lastChannelId = id
             // Remember where we came from so "Last channel" can bounce straight back.
             committedId?.let { if (it != id) previousId = it }
             committedId = id
@@ -337,7 +340,7 @@ fun PlayerScreen(
                 }
             }
             ensureActive()
-            startTune(pick, keep = pick.id == id)
+            startTune(pick, keep = false)
         }
     }
 
@@ -379,7 +382,7 @@ fun PlayerScreen(
             ensureActive()
             variants = variants.withCopy(channel)
             notice = fallbackNotice
-            startTune(channel, keep = false)
+            startTune(channel, keep = false, startPaused = paused)
         }
     }
 
@@ -406,6 +409,14 @@ fun PlayerScreen(
         (state as? PlayerController.State.Error)?.let { fallBack(it) }
     }
 
+    // Once playback has held for a while, later failures get the full set of fallbacks again.
+    LaunchedEffect(state) {
+        if (state is PlayerController.State.Playing) {
+            delay(STABLE_PLAYBACK_MILLIS)
+            tried.clear()
+        }
+    }
+
     LaunchedEffect(notice) {
         if (notice != null) {
             delay(NOTICE_MILLIS)
@@ -426,7 +437,12 @@ fun PlayerScreen(
             } else if (event == Lifecycle.Event.ON_START && stopped) {
                 stopped = false
                 val channel = variants.firstOrNull { it.id == currentId }
-                if (channel != null) tuneTo(channel) else currentId?.let { playChannelId(it) }
+                if (channel != null) {
+                    // Not tuneTo: an automatic fallback copy must not become the remembered channel.
+                    tuneJob = scope.launch { startTune(channel, keep = false) }
+                } else {
+                    currentId?.let { playChannelId(it) }
+                }
             }
         }
         activity?.lifecycle?.addObserver(observer)
@@ -1175,17 +1191,12 @@ private fun Channel.candidate() = StreamCandidate(
     region = ChannelNameNormalizer.normalize(name).region,
 )
 
-/** Keeps the playing copy listed, standing in for the variant of the same quality. */
-private fun List<Channel>.withCopy(copy: Channel): List<Channel> {
-    if (any { it.id == copy.id }) return this
-    fun Channel.quality() = "$qualityRank|${qualityLabel.lowercase()}"
-    return if (any { it.quality() == copy.quality() }) {
-        map { if (it.quality() == copy.quality()) copy else it }
-    } else {
-        (this + copy).sortedByDescending { it.qualityRank }
-    }
-}
+/** Keeps the playing copy listed, without dropping any the user may want to go back to. */
+private fun List<Channel>.withCopy(copy: Channel): List<Channel> =
+    if (any { it.id == copy.id }) this else (this + copy).sortedByDescending { it.qualityRank }
+
 private val SWIPE_ZAP_THRESHOLD = 64.dp
+private const val STABLE_PLAYBACK_MILLIS = 10_000L
 private const val NUMBER_ENTRY_TIMEOUT_MILLIS = 2_000L
 
 /** Maps a remote's number keys (top row and numeric keypad) to a digit, or null for other keys. */

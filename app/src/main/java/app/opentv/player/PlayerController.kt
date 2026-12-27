@@ -396,13 +396,13 @@ class PlayerController(
      * @param debounce when true (the default for channel surfing) the switch waits briefly so
      * that rapid presses collapse into a single tune. Pass false for a deliberate selection.
      */
-    fun play(request: Request, debounce: Boolean = true) {
+    fun play(request: Request, debounce: Boolean = true, playWhenReady: Boolean = true) {
         restartJob?.cancel()
         stableJob?.cancel()
         consecutiveFailures = 0
         stalls = 0
         liveWindowRecoveries = 0
-        start(request, debounce, playWhenReady = true)
+        start(request, debounce, playWhenReady)
     }
 
     private fun start(

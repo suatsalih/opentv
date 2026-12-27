@@ -28,4 +28,10 @@ class SizedLruCache<K, T>(private val maxItems: Int) {
             eldest.remove()
         }
     }
+
+    @Synchronized
+    fun clear() {
+        entries.clear()
+        items = 0
+    }
 }

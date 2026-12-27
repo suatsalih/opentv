@@ -287,7 +287,8 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         combine(categoryGroups, settings.hiddenCategories, settings.hiddenUnlocked) { groups, hidden, unlocked ->
             if (unlocked) emptySet()
             else groups.filter { it.key in hidden }.flatMap { it.ids }.toSet()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+            // Eagerly: a stale value after re-locking would show cached rows that should be hidden.
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     /** The rail's view of categories: hidden ones drop out until the session is unlocked. */
     val visibleCategoryGroups: StateFlow<List<CategoryGroup>> =
@@ -659,12 +660,14 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
     /** Hide or show a whole logical channel — every quality variant follows. */
     fun setRowHidden(row: Row, hidden: Boolean) {
         viewModelScope.launch {
+            rowCache.clear()
             row.variants.forEach { graph.catalogRepository.setChannelHidden(it.id, hidden) }
         }
     }
 
     fun toggleFavourite(row: Row) {
         viewModelScope.launch {
+            rowCache.clear()
             // Favouriting the row favourites the logical channel: every variant follows,
             // so the choice survives switching quality.
             val target = !row.primary.favourite
@@ -674,6 +677,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hide(row: Row) {
         viewModelScope.launch {
+            rowCache.clear()
             row.variants.forEach { graph.catalogRepository.setChannelHidden(it.id, true) }
         }
     }
