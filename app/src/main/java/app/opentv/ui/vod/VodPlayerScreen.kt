@@ -145,8 +145,6 @@ fun VodPlayerScreen(
             growingDataSourceFactory =
                 app.opentv.player.GrowingRecordingDataSource.Factory(context.applicationContext),
             liveRecording = growingRec,
-            vivid = graph.settings.vividPicture.value,
-            onVividUnsupported = { graph.settings.setVividPicture(false) },
         )
     }
     // Skip forward/back within the recorded portion. For a growing recording ExoPlayer won't report
@@ -322,7 +320,7 @@ fun VodPlayerScreen(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                PlayerView(ctx).apply {
+                app.opentv.ui.player.videoView(ctx, graph.settings.vividPicture.value).apply {
                     player = controller.player
                     useController = false
                     subtitleView?.setUserDefaultStyle()

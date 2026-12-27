@@ -169,8 +169,6 @@ fun PlayerScreen(
             subtitlesEnabled = settings.subtitlesEnabled.value,
             // Opt-in shallow DVR so the transport's pause/rewind actually holds on a live stream.
             dvr = settings.livePauseEnabled.value,
-            vivid = settings.vividPicture.value,
-            onVividUnsupported = { settings.setVividPicture(false) },
         )
     }
     val state by controller.state.collectAsState()
@@ -615,7 +613,7 @@ fun PlayerScreen(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                PlayerView(ctx).apply {
+                videoView(ctx, settings.vividPicture.value).apply {
                     player = controller.player
                     useController = false
                     subtitleView?.setUserDefaultStyle()
