@@ -238,7 +238,8 @@ fun GuidePreview(
                     synopsis,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = Int.MAX_VALUE,
+                    // Portrait doesn't scroll here, so keep it short and let it scroll itself.
+                    maxLines = if (narrow) 3 else Int.MAX_VALUE,
                 )
             }
         } else {

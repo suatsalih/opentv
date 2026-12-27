@@ -12,8 +12,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.effect.Contrast
-import androidx.media3.effect.HslAdjustment
+import androidx.media3.effect.RgbMatrix
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -38,6 +37,21 @@ import kotlinx.coroutines.launch
 import java.net.ConnectException
 import java.net.UnknownHostException
 import okhttp3.OkHttpClient
+
+/** Column-major 4x4: saturation up (Rec. 709 weights) and a slight brightness gain. */
+private fun vividMatrix(saturation: Float = 1.22f, gain: Float = 1.06f): FloatArray {
+    val weights = floatArrayOf(0.2126f, 0.7152f, 0.0722f)
+    return FloatArray(16) { i ->
+        val column = i / 4
+        val row = i % 4
+        when {
+            column < 3 && row < 3 ->
+                gain * ((1 - saturation) * weights[column] + if (row == column) saturation else 0f)
+            i == 15 -> 1f
+            else -> 0f
+        }
+    }
+}
 
 /**
  * Owns the single [ExoPlayer] instance and everything about switching what it is playing.
@@ -262,7 +276,7 @@ class PlayerController(
         .build()
         .apply {
             // Has to be set before the first prepare.
-            if (vivid) setVideoEffects(listOf(HslAdjustment.Builder().adjustSaturation(18f).build(), Contrast(0.08f)))
+            if (vivid) setVideoEffects(listOf(RgbMatrix { _, _ -> vividMatrix() }))
             addListener(object : Player.Listener {
                 override fun onTracksChanged(tracks: Tracks) {
                     _tracks.value = tracks

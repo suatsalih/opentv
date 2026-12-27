@@ -18,11 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -50,10 +52,24 @@ fun FitText(
     textAlign: TextAlign? = null,
     maxLines: Int = 1,
     style: TextStyle = LocalTextStyle.current,
+    /** How many times overflowing text scrolls through before resting. */
+    passes: Int = Int.MAX_VALUE,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp
     var scale by remember(text, screenWidth, maxLines) { mutableFloatStateOf(1f) }
     var scrolls by remember(text, screenWidth, maxLines) { mutableStateOf(false) }
+
+    // Fit again whenever the space changes: the rails animate open from almost nothing.
+    var width by remember { mutableIntStateOf(0) }
+    val watched = modifier.layout { measurable, constraints ->
+        if (constraints.maxWidth != width) {
+            width = constraints.maxWidth
+            scale = 1f
+            scrolls = false
+        }
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
     val size = when {
         fontSize.isSpecified -> fontSize
@@ -75,7 +91,7 @@ fun FitText(
             softWrap = maxLines > 1,
             style = scaled,
             onTextLayout = { layout ->
-                if (!scrolls && layout.hasVisualOverflow) {
+                if (width > 0 && !scrolls && layout.hasVisualOverflow) {
                     if (scale > MIN_SCALE) scale = (scale - SCALE_STEP).coerceAtLeast(MIN_SCALE)
                     else scrolls = true
                 }
@@ -84,25 +100,26 @@ fun FitText(
     }
 
     when {
-        maxLines == 1 -> content(if (scrolls) modifier.basicMarquee() else modifier, 1)
+        maxLines == 1 -> content(if (scrolls) watched.basicMarquee(iterations = passes) else watched, 1)
         scrolls -> {
             val height = with(LocalDensity.current) { (lineHeight * scale).toDp() } * maxLines
             val scroll = rememberScrollState()
-            AutoScroll(scroll, text)
-            Box(modifier.heightIn(max = height).verticalScroll(scroll, enabled = false)) {
+            AutoScroll(scroll, text, passes)
+            Box(watched.heightIn(max = height).verticalScroll(scroll, enabled = false)) {
                 content(Modifier, Int.MAX_VALUE)
             }
         }
-        else -> content(modifier, maxLines)
+        else -> content(watched, maxLines)
     }
 }
 
 /** Slowly runs [scroll] to the end and back for as long as there is something hidden. */
 @Composable
-fun AutoScroll(scroll: ScrollState, key: Any?) {
+fun AutoScroll(scroll: ScrollState, key: Any?, passes: Int = Int.MAX_VALUE) {
     LaunchedEffect(key, scroll.maxValue) {
         scroll.scrollTo(0)
-        while (scroll.maxValue > 0 && scroll.maxValue < Int.MAX_VALUE) {
+        var done = 0
+        while (done++ < passes && scroll.maxValue > 0 && scroll.maxValue < Int.MAX_VALUE) {
             delay(PAUSE_MILLIS)
             while (scroll.value < scroll.maxValue) {
                 scroll.scrollTo(scroll.value + 1)

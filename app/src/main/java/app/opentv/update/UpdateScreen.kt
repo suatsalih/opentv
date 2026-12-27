@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -55,8 +54,6 @@ fun UpdateGate(viewModel: UpdateViewModel = viewModel()) {
                         Text(
                             text = s.update.notes,
                             modifier = Modifier.padding(top = 12.dp),
-                            maxLines = 12,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

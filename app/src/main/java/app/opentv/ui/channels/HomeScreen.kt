@@ -5,6 +5,8 @@
  */
 package app.opentv.ui.channels
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import app.opentv.ui.theme.FitText
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Brush
@@ -109,6 +111,7 @@ import kotlinx.coroutines.launch
  * permanent, glanceable health indicator for the guide: when the EPG stops updating, these
  * lines say so honestly instead of going quietly stale.
  */
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     isTelevision: Boolean,
@@ -562,7 +565,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         sourceOptions.forEach { opt ->
                             QualityChip(
                                 label = sources.firstOrNull { it.id == opt.sourceId }?.name
@@ -580,7 +583,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         targetRow.variants.forEach { variant ->
                             QualityChip(
                                 label = variant.qualityLabel.ifBlank { stringResource(R.string.rec_quality_sd) },
