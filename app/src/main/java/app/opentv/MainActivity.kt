@@ -64,6 +64,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.opentv.core.AppExit
 import app.opentv.core.AppSettings
 import app.opentv.core.ServiceLocator
 import app.opentv.data.parser.displayTitle
@@ -102,6 +103,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppExit.activityCreated()
         enableEdgeToEdge()
         handlePlayIntent(intent)
         val isTelevision = isRunningOnTelevision(this)
@@ -154,6 +156,15 @@ class MainActivity : ComponentActivity() {
         if (recId != 0L) {
             app.opentv.core.RecordingSignals.requestWatch(recId, System.currentTimeMillis())
         }
+    }
+
+    // ---- Leaving the app ---------------------------------------------------------------------
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // The screens, and with them the players, are torn down just after this returns, so the
+        // process is ended a moment later.
+        AppExit.activityDestroyed(isFinishing)
     }
 
     // ---- Picture-in-picture ------------------------------------------------------------------

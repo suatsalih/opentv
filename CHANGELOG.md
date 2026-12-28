@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Exit really closes the app.** Choosing Exit, or swiping OpenTV away, now ends it completely.
+  A recording in progress carries on.
+- No more false "OpenTV closed unexpectedly" screen after the phone or TV clears the app from the
+  background.
 - A channel that opens with sound but no picture now reconnects by itself.
 - Leaving the app during a film closes the connection to your provider.
 - The GitHub edition is now a separate app (still named OpenTV), so Google Play no longer tries to update it. Add your provider again after installing it.

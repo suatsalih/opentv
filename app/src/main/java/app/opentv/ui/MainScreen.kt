@@ -149,7 +149,7 @@ fun MainScreen(
             title = { Text(stringResource(R.string.exit_title)) },
             text = { Text(stringResource(R.string.exit_body)) },
             confirmButton = {
-                TextButton(onClick = { showExit = false; context.findActivity()?.finish() }) {
+                TextButton(onClick = { showExit = false; context.findActivity()?.finishAndRemoveTask() }) {
                     Text(stringResource(R.string.exit_confirm))
                 }
             },

@@ -16,6 +16,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import app.opentv.core.AppExit
 import app.opentv.R
 import app.opentv.core.ServiceLocator
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,7 @@ class RecordingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        AppExit.setRecording(true)
         createChannel()
         startForeground(NOTIFICATION_ID, buildNotification(0))
     }
@@ -231,6 +233,7 @@ class RecordingService : Service() {
     override fun onDestroy() {
         scope.coroutineContext[Job]?.cancel()
         releaseWakeLock()
+        AppExit.setRecording(false)
         super.onDestroy()
     }
 
@@ -304,14 +307,20 @@ class RecordingService : Service() {
         private const val EXTRA_ID = "recordingId"
 
         fun start(context: Context, recordingId: Long) {
+            AppExit.setRecording(true)
             val intent = Intent(context, RecordingService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_ID, recordingId)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            } catch (e: RuntimeException) {
+                AppExit.setRecording(false)
+                throw e
             }
         }
 

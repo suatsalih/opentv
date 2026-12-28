@@ -18,6 +18,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import app.opentv.core.AppExit
 import app.opentv.MainActivity
 import app.opentv.R
 import app.opentv.core.ServiceLocator
@@ -46,6 +47,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
     private fun fire(context: Context, id: Long) {
         val pending = goAsync()
+        AppExit.hold()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repo = ServiceLocator.get(context).reminderRepository
@@ -54,12 +56,14 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 repo.markFired(id)
             } finally {
                 pending.finish()
+                AppExit.release()
             }
         }
     }
 
     private fun rescheduleAll(context: Context) {
         val pending = goAsync()
+        AppExit.hold()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repo = ServiceLocator.get(context).reminderRepository
@@ -67,6 +71,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 repo.upcoming(now).forEach { r -> ReminderScheduler.set(context, r.id, r.startUtcMillis) }
             } finally {
                 pending.finish()
+                AppExit.release()
             }
         }
     }

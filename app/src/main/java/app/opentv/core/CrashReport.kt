@@ -58,21 +58,31 @@ object CrashReport {
         }
     }
 
+    /**
+     * Whether an exit is worth telling the viewer about. Android, and Xiaomi's cleaner in
+     * particular, routinely kills apps in the background (reason "signaled", SIGKILL, or "low
+     * memory"); that is not a crash. The same kill while the app is on screen is one.
+     */
+    internal fun isUnexpected(reason: Int, importance: Int): Boolean = when (reason) {
+        ApplicationExitInfo.REASON_CRASH,
+        ApplicationExitInfo.REASON_CRASH_NATIVE,
+        ApplicationExitInfo.REASON_ANR,
+        -> true
+        ApplicationExitInfo.REASON_LOW_MEMORY,
+        ApplicationExitInfo.REASON_SIGNALED,
+        -> importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        else -> false
+    }
+
     @androidx.annotation.RequiresApi(30)
     private fun systemExit(context: Context): String? {
         val seen = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_SEEN, 0L)
         val exit = context.getSystemService(ActivityManager::class.java)
             .getHistoricalProcessExitReasons(null, 0, 5)
             .firstOrNull {
-                it.timestamp > seen && it.reason in setOf(
-                    ApplicationExitInfo.REASON_CRASH,
-                    ApplicationExitInfo.REASON_CRASH_NATIVE,
-                    ApplicationExitInfo.REASON_ANR,
-                    ApplicationExitInfo.REASON_LOW_MEMORY,
-                    ApplicationExitInfo.REASON_SIGNALED,
-                )
+                it.timestamp > seen && isUnexpected(it.reason, it.importance)
             } ?: return null
         return "Android exit reason ${exit.reason}, status ${exit.status}, " +
-            "memory ${exit.pss / 1024} MB: ${exit.description.orEmpty()}"
+            "importance ${exit.importance}, memory ${exit.pss / 1024} MB: ${exit.description.orEmpty()}"
     }
 }
