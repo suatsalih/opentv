@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.recordings
 
+import app.opentv.ui.theme.FitText
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -253,22 +253,20 @@ private fun ReminderRow(reminder: Reminder, onCancel: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            FitText(
                 reminder.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             val prefix = if (reminder.autoTune) stringResource(R.string.rec_reminder_autoswitch)
             else stringResource(R.string.rec_reminder_plain)
-            Text(
+            FitText(
                 "$prefix · ${reminder.channelName} · ${formatWhen(reminder.startUtcMillis)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(10.dp))
@@ -300,12 +298,11 @@ private fun SeriesRuleRow(rule: SeriesRule, upcomingCount: Int, nextAtMillis: Lo
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            FitText(
                 rule.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             // Show when the next episode actually records, once one's on the schedule; otherwise the
@@ -317,12 +314,11 @@ private fun SeriesRuleRow(rule: SeriesRule, upcomingCount: Int, nextAtMillis: Lo
                     stringResource(R.string.rec_series_next_at, rule.channelName, formatWhen(nextAtMillis))
                 else -> stringResource(R.string.rec_series_waiting, rule.channelName)
             }
-            Text(
+            FitText(
                 line,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(10.dp))
@@ -364,39 +360,35 @@ private fun RecordingRow(
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            FitText(
                 recording.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
-            Text(
+            FitText(
                 statusLine(recording),
                 style = MaterialTheme.typography.bodySmall,
                 color = statusColor(recording.status),
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
             if (showProfiles && profileName != null) {
                 Spacer(Modifier.height(2.dp))
-                Text(
+                FitText(
                     stringResource(R.string.rec_for_profile, profileName),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (clashes) {
                 Spacer(Modifier.height(2.dp))
-                Text(
+                FitText(
                     stringResource(R.string.rec_clashes),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

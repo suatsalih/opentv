@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Jatka tallennusta</string>
     <string name="rec_switch_channel_name">Tallennuksen automaattinen vaihto</string>
     <string name="rec_switch_channel_desc">Varoittaa ennen näytön vaihtamista ajastettuun tallennukseen</string>
-    <string name="settings_section_metadata">Metatiedot</string>
-    <string name="settings_tmdb_note">Liitä oma ilmainen TMDB API -avaimesi täyttääksesi puuttuvat julisteet, taustakuvat, näyttelijät ja juonikuvaukset Elokuvat- ja Sarjat-osioihin. Se pysyy tässä laitteessa.</string>
-    <string name="settings_tmdb_key_label">TMDB API -avain</string>
-    <string name="settings_tmdb_save">Tallenna avain</string>
-    <string name="settings_tmdb_saved">TMDB-avain tallennettu</string>
-    <string name="settings_tmdb_active">Aktiivinen</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

@@ -5,6 +5,8 @@
  */
 package app.opentv
 
+import app.opentv.ui.CrashScreen
+import app.opentv.core.CrashReport
 import android.app.PictureInPictureParams
 import android.app.UiModeManager
 import android.content.Context
@@ -62,6 +64,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.opentv.core.AppExit
 import app.opentv.core.AppSettings
 import app.opentv.core.ServiceLocator
 import app.opentv.data.parser.displayTitle
@@ -100,6 +103,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppExit.activityCreated()
         enableEdgeToEdge()
         handlePlayIntent(intent)
         val isTelevision = isRunningOnTelevision(this)
@@ -121,7 +125,16 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                        PhoneScale(isTelevision) { OpenTvApp(isTelevision = isTelevision) }
+                        var crash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
+                        val report = crash
+                        if (report != null) {
+                            CrashScreen(report) {
+                                CrashReport.dismiss(this@MainActivity)
+                                crash = null
+                            }
+                        } else {
+                            PhoneScale(isTelevision) { OpenTvApp(isTelevision = isTelevision) }
+                        }
                     }
                 }
             }
@@ -143,6 +156,15 @@ class MainActivity : ComponentActivity() {
         if (recId != 0L) {
             app.opentv.core.RecordingSignals.requestWatch(recId, System.currentTimeMillis())
         }
+    }
+
+    // ---- Leaving the app ---------------------------------------------------------------------
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // The screens, and with them the players, are torn down just after this returns, so the
+        // process is ended a moment later.
+        AppExit.activityDestroyed(isFinishing)
     }
 
     // ---- Picture-in-picture ------------------------------------------------------------------

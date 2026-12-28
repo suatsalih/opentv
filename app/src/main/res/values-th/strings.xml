@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">บันทึกต่อ</string>
     <string name="rec_switch_channel_name">การสลับอัตโนมัติของการบันทึก</string>
     <string name="rec_switch_channel_desc">เตือนก่อนสลับหน้าจอไปยังรายการที่ตั้งเวลาบันทึกไว้</string>
-    <string name="settings_section_metadata">ข้อมูลเมตา</string>
-    <string name="settings_tmdb_note">วางคีย์ TMDB API ฟรีของคุณเองเพื่อเติมโปสเตอร์ ภาพพื้นหลัง นักแสดง และเรื่องย่อที่ขาดหายไปในภาพยนตร์และซีรีส์ คีย์นี้จะอยู่บนอุปกรณ์นี้เท่านั้น</string>
-    <string name="settings_tmdb_key_label">คีย์ TMDB API</string>
-    <string name="settings_tmdb_save">บันทึกคีย์</string>
-    <string name="settings_tmdb_saved">บันทึกคีย์ TMDB แล้ว</string>
-    <string name="settings_tmdb_active">ใช้งานอยู่</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

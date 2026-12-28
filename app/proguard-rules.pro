@@ -56,3 +56,6 @@
 -dontwarn org.slf4j.**
 -dontwarn org.ietf.jgss.**
 -dontwarn javax.security.**
+
+# FFmpeg audio decoder: loaded by name through reflection, and called back from native code.
+-keep class androidx.media3.decoder.ffmpeg.** { *; }

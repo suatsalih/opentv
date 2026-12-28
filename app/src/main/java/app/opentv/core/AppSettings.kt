@@ -377,6 +377,14 @@ class AppSettings private constructor(context: Context) {
      * credentials, used to fill in artwork/metadata a provider left blank. Blank = the TMDB
      * fallback is off. Each user brings their own key, so no single key carries everyone's traffic.
      */
+    private val _vividPicture = MutableStateFlow(prefs.getBoolean(KEY_VIVID_PICTURE, false))
+    val vividPicture: StateFlow<Boolean> = _vividPicture.asStateFlow()
+
+    fun setVividPicture(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_VIVID_PICTURE, enabled).apply()
+        _vividPicture.value = enabled
+    }
+
     private val _tmdbApiKey = MutableStateFlow(prefs.getString(KEY_TMDB_KEY, "").orEmpty())
     val tmdbApiKey: StateFlow<String> = _tmdbApiKey.asStateFlow()
 
@@ -421,6 +429,7 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_SYNC_DEVICE_ID = "sync_device_id"
         private const val KEY_NAS_AUTO_SYNC = "nas_auto_sync"
         private const val KEY_VOD_SYNCED_AT = "vod_synced_at"
+        private const val KEY_VIVID_PICTURE = "vivid_picture"
         private const val KEY_TMDB_KEY = "tmdb_api_key"
         private const val KEY_PAD_START = "rec_pad_start_min"
         private const val KEY_PAD_END = "rec_pad_end_min"

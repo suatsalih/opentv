@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+- **Exit really closes the app.** Choosing Exit, or swiping OpenTV away, now ends it completely.
+  A recording in progress carries on.
+- No more false "OpenTV closed unexpectedly" screen after the phone or TV clears the app from the
+  background.
+- A channel that opens with sound but no picture now reconnects by itself.
+- Leaving the app during a film closes the connection to your provider.
+- The GitHub edition is now a separate app (still named OpenTV), so Google Play no longer tries to update it. Add your provider again after installing it.
+- Channels show a picture sooner after you change channel.
+- Channels whose sound the device can't decode (for example AC-3) are no longer silent.
+- A `get.php` playlist link is now added as the Xtream account behind it, so movies and series load.
+- Large catalogues are read one entry at a time, using much less memory.
+- **Nothing is cut off.** Long text shrinks to fit, then scrolls; player buttons wrap onto a new line.
+- **Vivid picture.** Optional richer colour and contrast in the full-screen player, off by default.
+- After a crash, the next launch shows what went wrong. Nothing is sent anywhere.
+- The TMDB metadata panel has been removed from Settings.
+- **A new look.** Darker, rounded panels, clearer remote focus, a bigger Live TV preview, a line
+  marking the current time in the guide, a featured title on Movies and Shows, and Settings in cards.
+- **New app icon**, TV banner and themed-icon support.
+- **Faster zapping.** A single channel up/down press tunes straight away, playback starts after a
+  shorter buffer, and recently viewed groups show their channels right away.
+- **Live TV keeps trying.** A frozen picture is spotted and reopened, and after an error the
+  channel is retried until it returns.
+- **Steadier playback.** Buffer memory is capped to suit the device and a stalled stream is retried
+  more patiently. Pause and rewind on live TV now keeps about one minute.
+- **Fewer freezes.** A stalled stream reconnects by itself, and if a channel still won't play,
+  OpenTV tries another quality or provider copy and tells you.
+- Films that drop mid-way resume from where they stopped.
+
 - **Phones: turn upright to leave full screen.** Rotating from landscape to portrait during Live TV
   returns to the guide and previews the channel you were watching.
 - A channel that is down now stops retrying after a few goes and shows an error.

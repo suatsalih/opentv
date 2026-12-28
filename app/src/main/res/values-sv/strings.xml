@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Fortsätt spela in</string>
     <string name="rec_switch_channel_name">Automatiskt inspelningsbyte</string>
     <string name="rec_switch_channel_desc">Varnar innan skärmen byter till en schemalagd inspelning</string>
-    <string name="settings_section_metadata">Metadata</string>
-    <string name="settings_tmdb_note">Klistra in din egen gratis TMDB API-nyckel för att fylla i saknade affischer, bakgrundsbilder, skådespelare och sammanfattningar för Filmer och Serier. Den stannar på den här enheten.</string>
-    <string name="settings_tmdb_key_label">TMDB API-nyckel</string>
-    <string name="settings_tmdb_save">Spara nyckel</string>
-    <string name="settings_tmdb_saved">TMDB-nyckel sparad</string>
-    <string name="settings_tmdb_active">Aktiv</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

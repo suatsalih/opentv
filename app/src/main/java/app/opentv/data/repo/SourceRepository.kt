@@ -6,13 +6,16 @@
 package app.opentv.data.repo
 
 import app.opentv.data.db.SourceDao
+import app.opentv.data.model.LiveStreamFormat
 import app.opentv.data.model.Source
 import app.opentv.data.model.SourceKind
 import app.opentv.data.remote.StalkerApi
 import app.opentv.data.remote.XtreamApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class SourceRepository(
     private val dao: SourceDao,
@@ -26,7 +29,9 @@ class SourceRepository(
     suspend fun byId(id: Long): Source? = dao.byId(id)
 
     suspend fun save(source: Source): Long = withContext(Dispatchers.IO) {
-        val normalised = source.copy(url = normaliseUrl(source.url, source.kind))
+        // Only on first save: converting a source that already has channels would re-key them.
+        val draft = if (source.id == 0L) preferXtream(source) else source
+        val normalised = draft.copy(url = normaliseUrl(draft.url, draft.kind))
         if (source.id == 0L) dao.insert(normalised)
         else {
             dao.update(normalised)
@@ -35,7 +40,8 @@ class SourceRepository(
     }
 
     /** Checks the details work before the user is committed to them. */
-    suspend fun test(source: Source): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun test(draft: Source): Result<String> = withContext(Dispatchers.IO) {
+        val source = if (draft.id == 0L) preferXtream(draft) else draft
         runCatching {
             when (source.kind) {
                 SourceKind.XTREAM -> {
@@ -60,7 +66,44 @@ class SourceRepository(
         }
     }
 
+    /** The Xtream account behind a playlist link, but only if the server really answers as one. */
+    private suspend fun preferXtream(source: Source): Source {
+        val account = asXtreamIfPossible(source)
+        if (account === source) return source
+        return try {
+            api.authenticate(account)
+            account
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            source
+        }
+    }
+
     companion object {
+        /**
+         * Providers often hand out an Xtream account as a `get.php?username=…&password=…`
+         * playlist link. Added as a playlist it gives live channels only, so use the account
+         * behind the link instead, which also has movies and series.
+         */
+        fun asXtreamIfPossible(source: Source): Source {
+            if (source.kind != SourceKind.M3U) return source
+            val link = normaliseUrl(source.url, SourceKind.M3U).toHttpUrlOrNull() ?: return source
+            // The API is only ever called at the server root, so a link under a folder stays a playlist.
+            if (!link.encodedPath.equals("/get.php", ignoreCase = true)) return source
+            val username = link.queryParameter("username")?.takeIf { it.isNotBlank() } ?: return source
+            val password = link.queryParameter("password")?.takeIf { it.isNotBlank() } ?: return source
+            // These links default to MPEG-TS, spelled "ts", "mpegts" or left out.
+            val hls = link.queryParameter("output")?.lowercase() in setOf("m3u8", "hls")
+            return source.copy(
+                kind = SourceKind.XTREAM,
+                url = link.toString().substringBefore('?').substringBeforeLast('/'),
+                username = username,
+                password = password,
+                liveFormat = if (hls) LiveStreamFormat.HLS else LiveStreamFormat.MPEG_TS,
+            )
+        }
+
         /**
          * Users paste all sorts of things. Accept them all rather than making someone guess
          * the format: a trailing slash, a missing scheme, or a full `get.php` URL copied out

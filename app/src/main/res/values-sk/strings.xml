@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Pokračovať v nahrávaní</string>
     <string name="rec_switch_channel_name">Automatické prepnutie pri nahrávaní</string>
     <string name="rec_switch_channel_desc">Upozorní pred prepnutím obrazovky na naplánované nahrávanie</string>
-    <string name="settings_section_metadata">Metaúdaje</string>
-    <string name="settings_tmdb_note">Vložte svoj vlastný bezplatný API kľúč TMDB a doplňte chýbajúce plagáty, pozadia, obsadenie a synopsy pre Filmy &amp; Seriály. Zostáva iba na tomto zariadení.</string>
-    <string name="settings_tmdb_key_label">API kľúč TMDB</string>
-    <string name="settings_tmdb_save">Uložiť kľúč</string>
-    <string name="settings_tmdb_saved">Kľúč TMDB uložený</string>
-    <string name="settings_tmdb_active">Aktívny</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

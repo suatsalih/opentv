@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Continuar a gravar</string>
     <string name="rec_switch_channel_name">Mudança automática de gravação</string>
     <string name="rec_switch_channel_desc">Avisa antes de mudar o ecrã para uma gravação agendada</string>
-    <string name="settings_section_metadata">Metadados</string>
-    <string name="settings_tmdb_note">Cole a sua própria chave API TMDB gratuita para preencher pósteres, imagens de fundo, elenco e sinopses em falta em Filmes e Séries. Fica guardada apenas neste dispositivo.</string>
-    <string name="settings_tmdb_key_label">Chave API TMDB</string>
-    <string name="settings_tmdb_save">Guardar chave</string>
-    <string name="settings_tmdb_saved">Chave TMDB guardada</string>
-    <string name="settings_tmdb_active">Ativa</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.channels
 
+import app.opentv.ui.theme.FitText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,7 +51,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.opentv.R
@@ -309,13 +309,12 @@ private fun RailEntry(
         selected -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Text(
+    FitText(
         text = label,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         color = fg,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
@@ -367,12 +366,11 @@ private fun ManagerRow(
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            FitText(
                 row.primary.shownName,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 if (hidden) stringResource(R.string.channels_hidden) else stringResource(R.string.channels_showing),

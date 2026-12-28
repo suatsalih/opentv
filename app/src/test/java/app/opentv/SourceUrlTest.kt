@@ -5,6 +5,7 @@
  */
 package app.opentv
 
+import app.opentv.data.model.Source
 import app.opentv.data.model.SourceKind
 import app.opentv.data.repo.SourceRepository
 import com.google.common.truth.Truth.assertThat
@@ -64,5 +65,42 @@ class SourceUrlTest {
     @Test
     fun `an empty string stays empty`() {
         assertThat(SourceRepository.normaliseUrl("   ", SourceKind.XTREAM)).isEmpty()
+    }
+
+    @Test
+    fun `a get_php playlist link becomes an Xtream source`() {
+        val pasted = Source(
+            name = "Playlist",
+            kind = SourceKind.M3U,
+            url = "example.com:8080/get.php?username=u1&password=p1&type=m3u_plus&output=ts",
+        )
+
+        val source = SourceRepository.asXtreamIfPossible(pasted)
+
+        assertThat(source.kind).isEqualTo(SourceKind.XTREAM)
+        assertThat(source.url).isEqualTo("http://example.com:8080")
+        assertThat(source.username).isEqualTo("u1")
+        assertThat(source.password).isEqualTo("p1")
+        assertThat(source.liveFormat.extension).isEqualTo("ts")
+    }
+
+    @Test
+    fun `an ordinary playlist stays a playlist`() {
+        val pasted = Source(name = "Playlist", kind = SourceKind.M3U, url = "http://example.com/list.m3u")
+
+        assertThat(SourceRepository.asXtreamIfPossible(pasted)).isEqualTo(pasted)
+    }
+
+    @Test
+    fun `output decides the live format and a folder link stays a playlist`() {
+        fun link(url: String) = SourceRepository.asXtreamIfPossible(
+            Source(name = "Playlist", kind = SourceKind.M3U, url = url),
+        )
+
+        assertThat(link("http://h.tv/get.php?username=u&password=p&output=mpegts").liveFormat.extension)
+            .isEqualTo("ts")
+        assertThat(link("http://h.tv/get.php?username=u&password=p&output=m3u8").liveFormat.extension)
+            .isEqualTo("m3u8")
+        assertThat(link("http://h.tv/iptv/get.php?username=u&password=p").kind).isEqualTo(SourceKind.M3U)
     }
 }

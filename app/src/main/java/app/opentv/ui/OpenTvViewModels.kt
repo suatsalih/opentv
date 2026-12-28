@@ -9,6 +9,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.opentv.core.ServiceLocator
+import app.opentv.core.SizedLruCache
 import app.opentv.data.model.Category
 import app.opentv.data.model.Channel
 import app.opentv.data.model.EpgFeed
@@ -54,6 +55,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -240,7 +242,12 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
      * are the same shelf twice. Fold them by normalised name, show the clean label, and
      * filter across every underlying id at once — on the device, with no server involved.
      */
-    data class CategoryGroup(val key: String, val label: String, val ids: List<String>)
+    data class CategoryGroup(
+        val key: String,
+        val label: String,
+        val ids: List<String>,
+        val sourceIds: List<Long> = emptyList(),
+    )
 
     val categoryGroups: StateFlow<List<CategoryGroup>> =
         combine(
@@ -260,14 +267,16 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
      * [managerCategoryGroups] so both group the rail identically.
      */
     private fun foldCategories(raw: List<Category>): List<CategoryGroup> {
-        val groups = LinkedHashMap<String, Pair<String, MutableList<String>>>()
+        val groups = LinkedHashMap<String, Pair<String, MutableList<Category>>>()
         for (category in raw) {
             val n = ChannelNameNormalizer.normalize(category.name)
             val key = n.groupKey.ifEmpty { category.id }
             val entry = groups.getOrPut(key) { n.baseName to mutableListOf() }
-            entry.second += category.id
+            entry.second += category
         }
-        return groups.map { (key, value) -> CategoryGroup(key, value.first, value.second) }
+        return groups.map { (key, value) ->
+            CategoryGroup(key, value.first, value.second.map { it.id }, value.second.map { it.sourceId }.distinct())
+        }
     }
 
     /**
@@ -278,7 +287,8 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         combine(categoryGroups, settings.hiddenCategories, settings.hiddenUnlocked) { groups, hidden, unlocked ->
             if (unlocked) emptySet()
             else groups.filter { it.key in hidden }.flatMap { it.ids }.toSet()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+            // Eagerly: a stale value after re-locking would show cached rows that should be hidden.
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     /** The rail's view of categories: hidden ones drop out until the session is unlocked. */
     val visibleCategoryGroups: StateFlow<List<CategoryGroup>> =
@@ -343,6 +353,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
 
     private data class RowsKey(
         val categoryIds: List<String>?,
+        val sourceIds: List<Long>,
         val favs: Boolean,
         val query: String,
         val hiddenIds: Set<String>,
@@ -374,7 +385,11 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
                         emit(it)
                         delay(GUIDE_REBUILD_INTERVAL_MILLIS)
                     }
-                    .map { programmes -> programmes.groupBy { it.epgChannelId } }
+                    // Sorted here once, so building a category's rows doesn't re-sort.
+                    .map { programmes ->
+                        programmes.groupBy { it.epgChannelId }
+                            .mapValues { entry -> entry.value.sortedBy { it.startUtcMillis } }
+                    }
             }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -383,19 +398,24 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile
     private var guideBuilt = false
 
+    /** Rows already built for recently viewed categories, shown at once on returning to one. */
+    private val rowCache = SizedLruCache<Pair<RowsKey, Long?>, Row>(ROW_CACHE_ITEMS)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val rows: StateFlow<List<Row>> =
         combine(selectedCategory, favouritesOnly, query, categoryGroups, hiddenCategoryIds) {
                 category, favs, q, groups, hidden ->
-            val ids = category?.let { key -> groups.firstOrNull { it.key == key }?.ids }
-            RowsKey(ids, favs, q, hidden)
+            val group = category?.let { key -> groups.firstOrNull { it.key == key } }
+            RowsKey(group?.ids, group?.sourceIds.orEmpty(), favs, q, hidden)
         }
             .combine(selectedSource) { key, source -> key to source }
+            // Category and hidden-set updates that change nothing must not restart the query.
+            .distinctUntilChanged()
             .flatMapLatest { (key, source) ->
                 val channelFlow = when {
                     key.query.isNotBlank() -> graph.catalogRepository.searchChannels(key.query)
                     key.favs -> graph.catalogRepository.observeFavouriteChannels()
-                    key.categoryIds != null -> graph.catalogRepository.observeChannelsIn(key.categoryIds)
+                    key.categoryIds != null -> graph.catalogRepository.observeChannelsIn(key.sourceIds, key.categoryIds)
                     else -> graph.catalogRepository.observeChannels(source)
                 }
                 // Combine the (per-category) channel list with the shared, already-grouped
@@ -424,6 +444,9 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
                     if (firstBuild) StatusBus.set(sizeMessage(visible.size), 0f)
                     buildRows(visible, byEpgChannel, now, reportProgress = firstBuild)
                 }
+                    // Search results are not cached: each keystroke would push out real categories.
+                    .onEach { if (key.query.isBlank()) rowCache.put(key to source, it) }
+                    .onStart { rowCache.get(key to source)?.let { emit(it) } }
             }
             // Grouping thousands of channels against a 12-hour, all-feeds programme window is heavy
             // enough to freeze the UI for a big provider — a category tap that took minutes. Run the
@@ -465,7 +488,6 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
             val list = variants
                 .flatMap { it.epgCandidates }
                 .firstNotNullOfOrNull { id -> byEpgChannel[id] }
-                ?.sortedBy { it.startUtcMillis }
                 .orEmpty()
 
             // Feed the progress bar as rows come together — this is the slow part on a big
@@ -638,12 +660,14 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
     /** Hide or show a whole logical channel — every quality variant follows. */
     fun setRowHidden(row: Row, hidden: Boolean) {
         viewModelScope.launch {
+            rowCache.clear()
             row.variants.forEach { graph.catalogRepository.setChannelHidden(it.id, hidden) }
         }
     }
 
     fun toggleFavourite(row: Row) {
         viewModelScope.launch {
+            rowCache.clear()
             // Favouriting the row favourites the logical channel: every variant follows,
             // so the choice survives switching quality.
             val target = !row.primary.favourite
@@ -653,6 +677,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hide(row: Row) {
         viewModelScope.launch {
+            rowCache.clear()
             row.variants.forEach { graph.catalogRepository.setChannelHidden(it.id, true) }
         }
     }
@@ -660,6 +685,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val GUIDE_LOOKAHEAD_MILLIS = 24 * 60 * 60 * 1000L  // a full day fits the grid
         const val GUIDE_REBUILD_INTERVAL_MILLIS = 5_000L
+        const val ROW_CACHE_ITEMS = 25_000
         const val DAY_MILLIS = 24 * 60 * 60 * 1000L
         const val GUIDE_MAX_DAYS = 6  // browse up to a week out, matching typical XMLTV depth
         const val HALF_HOUR_MILLIS = 30 * 60 * 1000L

@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">متابعة التسجيل</string>
     <string name="rec_switch_channel_name">التبديل التلقائي للتسجيل</string>
     <string name="rec_switch_channel_desc">يُنبّه قبل تبديل العرض إلى تسجيل مجدول</string>
-    <string name="settings_section_metadata">البيانات الوصفية</string>
-    <string name="settings_tmdb_note">الصق مفتاح TMDB API المجاني الخاص بك لإكمال الملصقات والخلفيات وطاقم التمثيل والملخصات الناقصة في الأفلام والمسلسلات. يبقى هذا المفتاح على هذا الجهاز.</string>
-    <string name="settings_tmdb_key_label">مفتاح TMDB API</string>
-    <string name="settings_tmdb_save">حفظ المفتاح</string>
-    <string name="settings_tmdb_saved">تم حفظ مفتاح TMDB</string>
-    <string name="settings_tmdb_active">نشط</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

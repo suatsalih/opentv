@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Lanjutkan merekam</string>
     <string name="rec_switch_channel_name">Alih otomatis rekaman</string>
     <string name="rec_switch_channel_desc">Memperingatkan sebelum mengalihkan layar ke rekaman terjadwal</string>
-    <string name="settings_section_metadata">Metadata</string>
-    <string name="settings_tmdb_note">Tempelkan kunci API TMDB gratis Anda sendiri untuk melengkapi poster, backdrop, pemeran, dan sinopsis yang hilang pada Film &amp; Acara TV. Kunci ini tetap di perangkat ini.</string>
-    <string name="settings_tmdb_key_label">Kunci API TMDB</string>
-    <string name="settings_tmdb_save">Simpan kunci</string>
-    <string name="settings_tmdb_saved">Kunci TMDB disimpan</string>
-    <string name="settings_tmdb_active">Aktif</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

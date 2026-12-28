@@ -18,6 +18,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import app.opentv.core.AppExit
 import app.opentv.MainActivity
 import app.opentv.R
 import app.opentv.core.RecordingSignals
@@ -54,6 +55,7 @@ class RecordingAlarmReceiver : BroadcastReceiver() {
     private fun onDue(context: Context, id: Long) {
         RecordingService.start(context, id)
         val pending = goAsync()
+        AppExit.hold()
         val app = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -68,6 +70,7 @@ class RecordingAlarmReceiver : BroadcastReceiver() {
                 notifySwitch(app, rec)
             } finally {
                 pending.finish()
+                AppExit.release()
             }
         }
     }
@@ -75,6 +78,7 @@ class RecordingAlarmReceiver : BroadcastReceiver() {
     /** 30s out: tell the viewer the screen is about to switch (banner in-app + a heads-up card). */
     private fun onWarn(context: Context, id: Long) {
         val pending = goAsync()
+        AppExit.hold()
         val app = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -93,12 +97,14 @@ class RecordingAlarmReceiver : BroadcastReceiver() {
                 notifyWarn(app, rec)
             } finally {
                 pending.finish()
+                AppExit.release()
             }
         }
     }
 
     private fun rescheduleAll(context: Context) {
         val pending = goAsync()
+        AppExit.hold()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val graph = ServiceLocator.get(context)
@@ -112,6 +118,7 @@ class RecordingAlarmReceiver : BroadcastReceiver() {
                 }
             } finally {
                 pending.finish()
+                AppExit.release()
             }
         }
     }

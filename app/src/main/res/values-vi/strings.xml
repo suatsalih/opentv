@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Tiếp tục ghi</string>
     <string name="rec_switch_channel_name">Tự động chuyển khi ghi hình</string>
     <string name="rec_switch_channel_desc">Cảnh báo trước khi chuyển màn hình sang bản ghi đã lên lịch</string>
-    <string name="settings_section_metadata">Siêu dữ liệu</string>
-    <string name="settings_tmdb_note">Dán khóa API TMDB miễn phí của riêng bạn để bổ sung poster, ảnh nền, diễn viên và tóm tắt còn thiếu cho Phim &amp; Phim bộ. Nó chỉ được lưu trên thiết bị này.</string>
-    <string name="settings_tmdb_key_label">Khóa API TMDB</string>
-    <string name="settings_tmdb_save">Lưu khóa</string>
-    <string name="settings_tmdb_saved">Đã lưu khóa TMDB</string>
-    <string name="settings_tmdb_active">Đang hoạt động</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

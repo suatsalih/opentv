@@ -5,6 +5,22 @@
  */
 package app.opentv.ui.channels
 
+import app.opentv.ui.theme.FitText
+import app.opentv.ui.theme.AutoScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.border
 import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -41,7 +57,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
@@ -51,6 +66,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import app.opentv.ui.ChannelsViewModel
+import app.opentv.ui.theme.Button
 import app.opentv.ui.theme.IconButton
 import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
@@ -76,6 +92,7 @@ import java.util.Locale
  * shows something rather than a black hole.
  */
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GuidePreview(
     row: ChannelsViewModel.Row?,
@@ -92,19 +109,22 @@ fun GuidePreview(
     onNextDay: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(212.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        // ---- Logo / "watch" card ----------------------------------------------------------
+    val configuration = LocalConfiguration.current
+    // Portrait phones stack the picture over the details; everything else puts them side by side.
+    val narrow = configuration.screenWidthDp < 600
+    val paneHeight = (configuration.screenHeightDp * 0.43f).dp.coerceIn(188.dp, 236.dp)
+
+    val video: @Composable (Modifier) -> Unit = { size ->
+        var focused by remember { mutableStateOf(false) }
         Box(
-            Modifier
-                .fillMaxHeight()
-                .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(12.dp))
+            size
+                .clip(RoundedCornerShape(20.dp))
                 .background(Color.Black)
+                .then(
+                    if (focused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
+                    else Modifier,
+                )
+                .onFocusChanged { focused = it.isFocused }
                 .clickable(onClick = onWatch),
             contentAlignment = Alignment.Center,
         ) {
@@ -139,33 +159,141 @@ fun GuidePreview(
                 )
             }
 
-            Row(
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(10.dp)
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.guide_watch_label), color = Color.White, style = MaterialTheme.typography.labelMedium)
+            if (row != null) {
+                if (previewPlayer != null) {
+                    Text(
+                        stringResource(R.string.guide_live_badge),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(12.dp)
+                            .background(Color(0xFFE53935), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                }
+                // Channel name over a soft scrim: cheap stand-in for a frosted caption.
+                Row(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
+                        .padding(start = 14.dp, end = 14.dp, top = 24.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FitText(
+                        row.primary.number?.let { "$it · ${row.primary.shownName}" } ?: row.primary.shownName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (row.variants.size > 1) {
+                        Spacer(Modifier.width(8.dp))
+                        FitText(
+                            stringResource(R.string.guide_qualities_count, row.variants.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.8f),
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
+    }
 
-        Spacer(Modifier.width(18.dp))
+    val details: @Composable ColumnScope.() -> Unit = {
+        val nowProg = row?.now
+        if (row == null) {
+            Text(
+                stringResource(R.string.guide_highlight_hint),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        } else if (nowProg != null) {
+            FitText(
+                stringResource(
+                    R.string.guide_now_title,
+                    "${formatTime(nowProg.startUtcMillis)} – ${formatTime(nowProg.endUtcMillis)}",
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+            FitText(
+                nowProg.title,
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(
+                progress = { nowProg.progressAt(nowMillis) },
+                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+            )
+            nowProg.description?.takeIf { it.isNotBlank() }?.let { synopsis ->
+                Spacer(Modifier.height(8.dp))
+                FitText(
+                    synopsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Portrait doesn't scroll here, so keep it short and let it scroll itself.
+                    maxLines = if (narrow) 3 else Int.MAX_VALUE,
+                )
+            }
+        } else {
+            Text(
+                stringResource(R.string.guide_no_info_channel),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        row?.next?.let { next ->
+            Spacer(Modifier.height(4.dp))
+            FitText(
+                stringResource(R.string.guide_next_prefix, formatTime(next.startUtcMillis), next.title),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
 
-        // ---- Now / next detail ------------------------------------------------------------
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // ---- Day navigation (Sky Q-style): ‹ Today › ----------------------------
-                // Only shown once the caller wires a label in; keeps older callers unchanged.
-                if (dayLabel.isNotEmpty()) {
+    val actions: @Composable () -> Unit = {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (row != null) {
+                // On a narrow screen the picture itself is the Watch button.
+                if (!narrow) {
+                    Button(onClick = onWatch) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.guide_watch_label))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
+                IconButton(onClick = onRecord) {
+                    // Red throughout — the record convention — but the glyph switches to a
+                    // stop square while a recording is running, so a press visibly does
+                    // something (● start → ■ stop) rather than looking inert.
+                    Icon(
+                        if (isRecording) Icons.Default.Stop else Icons.Default.FiberManualRecord,
+                        contentDescription = if (isRecording) stringResource(R.string.guide_cd_stop_recording) else stringResource(R.string.guide_cd_record_now),
+                        tint = Color(0xFFE53935),
+                    )
+                }
+            }
+            IconButton(onClick = onRefresh) {
+                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.guide_cd_refresh))
+            }
+            IconButton(onClick = onAddSource) {
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.guide_cd_add_source))
+            }
+            // ---- Day navigation (Sky Q-style): ‹ Today › ----------------------------
+            // Only shown once the caller wires a label in; keeps older callers unchanged.
+            if (dayLabel.isNotEmpty()) {
+                // Kept together so the day never splits from its arrows.
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onPrevDay, enabled = canGoPrevDay) {
                         Icon(
                             Icons.Default.KeyboardArrowLeft,
@@ -174,7 +302,7 @@ fun GuidePreview(
                             else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                         )
                     }
-                    Text(
+                    FitText(
                         dayLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
@@ -187,99 +315,32 @@ fun GuidePreview(
                         )
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                if (row != null) {
-                    IconButton(onClick = onRecord) {
-                        // Red throughout — the record convention — but the glyph switches to a
-                        // stop square while a recording is running, so a press visibly does
-                        // something (● start → ■ stop) rather than looking inert.
-                        Icon(
-                            if (isRecording) Icons.Default.Stop else Icons.Default.FiberManualRecord,
-                            contentDescription = if (isRecording) stringResource(R.string.guide_cd_stop_recording) else stringResource(R.string.guide_cd_record_now),
-                            tint = Color(0xFFE53935),
-                        )
-                    }
-                }
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.guide_cd_refresh))
-                }
-                IconButton(onClick = onAddSource) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.guide_cd_add_source))
-                }
             }
+        }
+    }
 
-            if (row == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    Text(
-                        stringResource(R.string.guide_highlight_hint),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                return@Column
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    row.primary.shownName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (row.variants.size > 1) {
-                    Text(
-                        stringResource(R.string.guide_qualities_count, row.variants.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-
+    if (narrow) {
+        Column(modifier.fillMaxWidth().padding(12.dp)) {
+            video(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             Spacer(Modifier.height(10.dp))
-
-            val nowProg = row.now
-            if (nowProg != null) {
-                Text(
-                    "${formatTime(nowProg.startUtcMillis)}–${formatTime(nowProg.endUtcMillis)}   ${nowProg.title}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { nowProg.progressAt(nowMillis) },
-                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                )
-                nowProg.description?.takeIf { it.isNotBlank() }?.let { synopsis ->
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        synopsis,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            } else {
-                Text(
-                    stringResource(R.string.guide_no_info_channel),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            row.next?.let { next ->
-                Spacer(Modifier.weight(1f))
-                Text(
-                    stringResource(R.string.guide_next_prefix, formatTime(next.startUtcMillis), next.title),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            details()
+            actions()
+        }
+    } else {
+        Row(
+            modifier
+                .fillMaxWidth()
+                .height(paneHeight)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            video(Modifier.fillMaxHeight().aspectRatio(16f / 9f))
+            Spacer(Modifier.width(20.dp))
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                // Scrolls by itself when a short screen can't show all the details at once.
+                val detailScroll = rememberScrollState()
+                AutoScroll(detailScroll, row?.now)
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(detailScroll, enabled = false)) { details() }
+                actions()
             }
         }
     }

@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Nastavi snimanje</string>
     <string name="rec_switch_channel_name">Automatski prijelaz snimanja</string>
     <string name="rec_switch_channel_desc">Upozorava prije prebacivanja zaslona na zakazano snimanje</string>
-    <string name="settings_section_metadata">Metapodaci</string>
-    <string name="settings_tmdb_note">Zalijepite vlastiti besplatni TMDB API ključ za popunjavanje nedostajućih postera, pozadinskih slika, glumačke postave i sinopsisa za filmove i serije. Ostaje na ovom uređaju.</string>
-    <string name="settings_tmdb_key_label">TMDB API ključ</string>
-    <string name="settings_tmdb_save">Spremi ključ</string>
-    <string name="settings_tmdb_saved">TMDB ključ spremljen</string>
-    <string name="settings_tmdb_active">Aktivan</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

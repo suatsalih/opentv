@@ -153,8 +153,9 @@ class CatalogRepository(
     fun observeChannels(sourceId: Long? = null, categoryId: String? = null): Flow<List<Channel>> =
         channelDao.observe(sourceId, categoryId)
 
-    fun observeChannelsIn(categoryIds: List<String>): Flow<List<Channel>> =
-        channelDao.observeInCategories(categoryIds)
+    /** [sourceIds] are the providers the categories belong to; naming them lets SQL use the index. */
+    fun observeChannelsIn(sourceIds: List<Long>, categoryIds: List<String>): Flow<List<Channel>> =
+        channelDao.observeInCategories(sourceIds, categoryIds)
 
     /**
      * Channels in a set of categories INCLUDING hidden ones, optionally scoped to one source — the
@@ -902,6 +903,11 @@ class CatalogRepository(
         val all = channelDao.variantsInGroup(channel.groupKey)
         return distinctByQuality(all).ifEmpty { listOf(channel) }
     }
+
+    /** Every copy of a logical channel, duplicates and all, best first: the fallback pool. */
+    suspend fun copies(channel: Channel): List<Channel> =
+        if (channel.groupKey.isEmpty()) listOf(channel)
+        else channelDao.variantsInGroup(channel.groupKey).ifEmpty { listOf(channel) }
 
     /**
      * The record menu's "record from which provider" options: one channel per source that carries

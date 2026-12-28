@@ -65,6 +65,7 @@
     <string name="guide_load_failed_desc">Check your provider details and your connection, then try again.</string>
     <string name="guide_edit_provider">Provider setup</string>
     <string name="guide_watch_label">Watch</string>
+    <string name="guide_live_badge" translatable="false">LIVE</string>
     <string name="guide_cd_stop_recording">Stop recording</string>
     <string name="guide_cd_record_now">Record what\'s on now</string>
     <string name="guide_cd_refresh">Refresh</string>
@@ -267,7 +268,7 @@
     <string name="recset_autoswitch">Auto-switch when recording starts</string>
     <string name="recset_autoswitch_desc">On a single-connection provider, move the screen onto a recording as it starts (with a 30-second warning) so your live stream isn\'t cut off</string>
     <string name="recset_livepause">Pause &amp; rewind live TV</string>
-    <string name="recset_livepause_desc">Hold a couple of minutes of live TV in memory so you can pause and rewind it (experimental — uses more memory)</string>
+    <string name="recset_livepause_desc">Hold about a minute of live TV in memory so you can pause and rewind it (experimental — uses more memory)</string>
     <string name="recset_pw_show">Show password</string>
     <string name="recset_pw_hide">Hide password</string>
     <string name="recset_storage_title">Storage</string>
@@ -480,12 +481,6 @@
     <string name="rec_switch_channel_desc">Warns before switching the screen to a scheduled recording</string>
 
     <!-- Metadata / TMDB back-fill -->
-    <string name="settings_section_metadata">Metadata</string>
-    <string name="settings_tmdb_note">Paste your own free TMDB API key to fill in missing posters, backdrops, cast and synopses on Movies &amp; Shows. It stays on this device.</string>
-    <string name="settings_tmdb_key_label">TMDB API key</string>
-    <string name="settings_tmdb_save">Save key</string>
-    <string name="settings_tmdb_saved">TMDB key saved</string>
-    <string name="settings_tmdb_active">Active</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.vod
 
+import app.opentv.ui.theme.FitText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.opentv.R
@@ -297,12 +297,11 @@ private fun DetailBackdrop(
         ) {
             HeroPosterCard(posterUrl = posterUrl, title = title)
             Column(Modifier.weight(1f)) {
-                Text(
+                FitText(
                     title,
                     style = MaterialTheme.typography.headlineLarge,
                     color = Color.White,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 if (meta.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
@@ -452,7 +451,7 @@ private fun ChipRow(count: Int, key: (Int) -> Any, chip: @Composable (Int) -> Un
 /** A static genre pill. */
 @Composable
 private fun GenreChip(label: String) {
-    Text(
+    FitText(
         label,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -474,12 +473,11 @@ private fun PersonChip(name: String, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val container = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val content = if (focused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    Text(
+    FitText(
         name,
         style = MaterialTheme.typography.titleSmall,
         color = content,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(22.dp))
@@ -562,11 +560,10 @@ private fun EpisodeRow(ep: Episode, onPlay: (mediaKey: String, url: String, titl
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.width(72.dp),
         )
-        Text(
+        FitText(
             ep.title,
             style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

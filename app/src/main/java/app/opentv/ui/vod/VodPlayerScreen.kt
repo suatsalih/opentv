@@ -5,6 +5,9 @@
  */
 package app.opentv.ui.vod
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -114,6 +117,7 @@ import kotlinx.coroutines.withContext
  * the live player, with a seek bar added since a film needs scrubbing.
  */
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VodPlayerScreen(
     mediaKey: String,
@@ -201,15 +205,29 @@ fun VodPlayerScreen(
         }
     }
 
-    // Leaving the app pauses the film. It stays paused on return until the viewer presses play.
+    var suspended by remember { mutableStateOf(false) }
+
+    // Leaving the app pauses the film and closes the connection, which may be the account's only
+    // one. It stays paused on return until the viewer presses play.
     val activity = context.findActivity() as? ComponentActivity
     DisposableEffect(activity) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
+            if (event == Lifecycle.Event.ON_START && suspended) {
+                suspended = false
+                // stop() kept the item and position, so this carries on from the same place.
+                controller.player.prepare()
+            } else if (event == Lifecycle.Event.ON_STOP) {
                 paused = true
                 controlsVisible = true
                 controller.player.playWhenReady = false
+                // Saved first: the position is read before the player lets go of the stream.
                 scope.launch { savePosition() }
+                // A recording still being written is a local file that cannot be seeked, so
+                // stopping it would lose the place and free nothing.
+                if (!growingRec) {
+                    suspended = true
+                    controller.suspendStream()
+                }
             }
         }
         activity?.lifecycle?.addObserver(observer)
@@ -233,6 +251,10 @@ fun VodPlayerScreen(
         if (activity?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == false) {
             paused = true
             controller.player.playWhenReady = false
+            if (!growingRec) {
+                suspended = true
+                controller.suspendStream()
+            }
         }
         while (isActive) {
             delay(15_000)
@@ -316,7 +338,7 @@ fun VodPlayerScreen(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                PlayerView(ctx).apply {
+                app.opentv.ui.player.videoView(ctx, graph.settings.vividPicture.value).apply {
                     player = controller.player
                     useController = false
                     subtitleView?.setUserDefaultStyle()
@@ -430,11 +452,10 @@ fun VodPlayerScreen(
 
                 Spacer(Modifier.height(10.dp))
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     VodChip(Icons.Filled.FastRewind, stringResource(R.string.player_rewind)) {
                         if (growingRec) seekRelative(-15_000) else controller.seekBackward(); interaction++
                     }
-                    Spacer(Modifier.width(10.dp))
                     VodChip(
                         icon = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                         label = if (paused) stringResource(R.string.common_play) else stringResource(R.string.player_pause),
@@ -444,16 +465,13 @@ fun VodPlayerScreen(
                         controller.player.playWhenReady = !paused
                         interaction++
                     }
-                    Spacer(Modifier.width(10.dp))
                     VodChip(Icons.Filled.FastForward, stringResource(R.string.player_forward)) {
                         if (growingRec) seekRelative(15_000) else controller.seekForward(); interaction++
                     }
-                    Spacer(Modifier.width(20.dp))
                     VodChip(Icons.Filled.ClosedCaption, stringResource(R.string.player_subtitles)) {
                         vodPanel = if (vodPanel == VodPanel.SUBTITLES) VodPanel.NONE else VodPanel.SUBTITLES
                         interaction++
                     }
-                    Spacer(Modifier.width(10.dp))
                     VodChip(Icons.Filled.Audiotrack, stringResource(R.string.player_audio)) {
                         vodPanel = if (vodPanel == VodPanel.AUDIO) VodPanel.NONE else VodPanel.AUDIO
                         interaction++

@@ -82,11 +82,11 @@ interface ChannelDao {
     @Query(
         """
         SELECT * FROM channels
-        WHERE hidden = 0 AND categoryId IN (:categoryIds)
+        WHERE hidden = 0 AND sourceId IN (:sourceIds) AND categoryId IN (:categoryIds)
         ORDER BY sortIndex, displayName
         """
     )
-    fun observeInCategories(categoryIds: List<String>): Flow<List<Channel>>
+    fun observeInCategories(sourceIds: List<Long>, categoryIds: List<String>): Flow<List<Channel>>
 
     /**
      * Channels across a set of categories INCLUDING hidden ones, optionally scoped to one source

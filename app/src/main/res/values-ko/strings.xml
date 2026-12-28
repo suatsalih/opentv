@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">녹화 계속하기</string>
     <string name="rec_switch_channel_name">녹화 자동 전환</string>
     <string name="rec_switch_channel_desc">예약된 녹화로 화면이 전환되기 전에 알려줍니다</string>
-    <string name="settings_section_metadata">메타데이터</string>
-    <string name="settings_tmdb_note">무료 TMDB API 키를 붙여넣으면 영화 및 시리즈의 누락된 포스터, 배경 이미지, 출연진, 줄거리를 채울 수 있습니다. 키는 이 기기에만 저장됩니다.</string>
-    <string name="settings_tmdb_key_label">TMDB API 키</string>
-    <string name="settings_tmdb_save">키 저장</string>
-    <string name="settings_tmdb_saved">TMDB 키가 저장되었습니다</string>
-    <string name="settings_tmdb_active">활성</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

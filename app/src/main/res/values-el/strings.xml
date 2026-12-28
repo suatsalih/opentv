@@ -430,12 +430,6 @@
     <string name="rec_live_warn_keep">Συνέχιση εγγραφής</string>
     <string name="rec_switch_channel_name">Αυτόματη εναλλαγή εγγραφής</string>
     <string name="rec_switch_channel_desc">Προειδοποιεί πριν από τη μετάβαση της οθόνης σε μια προγραμματισμένη εγγραφή</string>
-    <string name="settings_section_metadata">Μεταδεδομένα</string>
-    <string name="settings_tmdb_note">Επικολλήστε το δικό σας δωρεάν κλειδί API TMDB για να συμπληρωθούν οι αφίσες, τα φόντα, οι ηθοποιοί και οι συνόψεις που λείπουν στις Ταινίες &amp; Σειρές. Παραμένει σε αυτή τη συσκευή.</string>
-    <string name="settings_tmdb_key_label">Κλειδί API TMDB</string>
-    <string name="settings_tmdb_save">Αποθήκευση κλειδιού</string>
-    <string name="settings_tmdb_saved">Το κλειδί TMDB αποθηκεύτηκε</string>
-    <string name="settings_tmdb_active">Ενεργό</string>
 
     <!-- OpenTV Premium (Google Play edition) -->
     <string name="premium_title">OpenTV Premium</string>

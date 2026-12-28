@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.suatsalih.opentv"
         minSdk = 23
         targetSdk = 36
-        versionCode = 26
-        versionName = "0.12.4"
+        versionCode = 28
+        versionName = "0.12.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -74,6 +74,9 @@ android {
         // updates itself and carries the PayPal donation link.
         create("github") {
             dimension = "store"
+            // Its own app ID, so Google Play never tries to update it and both editions can be
+            // installed side by side.
+            applicationIdSuffix = ".github"
             buildConfigField("boolean", "SELF_UPDATE", "true")
             buildConfigField("boolean", "DONATIONS", "true")
         }
@@ -160,6 +163,7 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
     implementation(libs.media3.datasource.okhttp)
+    implementation(libs.media3.ffmpeg)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
