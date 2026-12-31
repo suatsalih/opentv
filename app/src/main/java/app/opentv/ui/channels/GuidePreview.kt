@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.channels
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import app.opentv.ui.theme.FitText
 import app.opentv.ui.theme.AutoScroll
 import androidx.compose.ui.platform.LocalConfiguration
@@ -327,13 +328,17 @@ fun GuidePreview(
             actions()
         }
     } else {
+        BoxWithConstraints(modifier.fillMaxWidth()) {
+        // The picture never takes more than its share, or the details beside it get squeezed into
+        // a sliver when a TV shows the menu and the categories as well.
+        val videoWidth = minOf((paneHeight - 20.dp) * (16f / 9f), maxWidth * 0.46f)
         Row(
-            modifier
+            Modifier
                 .fillMaxWidth()
                 .height(paneHeight)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            video(Modifier.fillMaxHeight().aspectRatio(16f / 9f))
+            video(Modifier.width(videoWidth).aspectRatio(16f / 9f))
             Spacer(Modifier.width(20.dp))
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 // Scrolls by itself when a short screen can't show all the details at once.
@@ -342,6 +347,7 @@ fun GuidePreview(
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(detailScroll, enabled = false)) { details() }
                 actions()
             }
+        }
         }
     }
 }

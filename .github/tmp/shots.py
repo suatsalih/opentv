@@ -78,32 +78,47 @@ if not tap('Save and load'):
     key('PAGE_DOWN'); tap('Save and load')
 time.sleep(30); shot('home')
 tap('Not now', 'Later', 'Cancel'); shot('home2')
-key('DPAD_DOWN', 'DPAD_DOWN'); shot('cursor-guide')
-key('DPAD_RIGHT'); shot('cursor-right')
-key('DPAD_LEFT', 'DPAD_LEFT'); shot('cursor-categories')
-key('DPAD_LEFT'); shot('cursor-menu')
+key('DPAD_RIGHT', 'DPAD_RIGHT', 'DPAD_DOWN'); shot('cursor-categories')
+key('DPAD_RIGHT', wait=2); key('DPAD_DOWN', 'DPAD_DOWN', wait=2); shot('cursor-guide')
+key('DPAD_RIGHT', 'DPAD_RIGHT'); shot('cursor-programme')
+
+def stay():
+    tap('Stay', wait=2) if any(n.get('text') == 'Stay' for n in nodes()) else None
 
 def settings_tour(tag):
+    stay()
     if not tap('Settings'):
         shot(tag + '-no-cog'); return
-    shot(tag + '-settings'); key('DPAD_DOWN', 'DPAD_DOWN'); shot(tag + '-settings-cursor')
-    for title in ('App settings', 'App Settings', 'Appearance'):
-        if tap(title):
-            break
-    shot(tag + '-app-settings'); key('DPAD_DOWN', 'DPAD_DOWN', 'DPAD_DOWN'); shot(tag + '-app-cursor')
-    for i in range(3):
-        key(*['DPAD_DOWN'] * 4, wait=0.4); shot(f'{tag}-app-cursor{i}')
-    key('BACK'); key('BACK', wait=2)
+    shot(tag + '-settings')
+    for i, title in enumerate(('Display & playback', 'Recording', 'Parental controls', 'About')):
+        if not tap(title):
+            key('PAGE_DOWN', 'PAGE_DOWN'); tap(title)
+        shot(f'{tag}-s{i}')
+        key(*['DPAD_DOWN'] * 3, wait=0.5); shot(f'{tag}-s{i}-cursor')
+        key(*['DPAD_DOWN'] * 5, wait=0.3); shot(f'{tag}-s{i}-lower')
+        key('BACK', wait=2)
+    tap('Done', wait=3); stay()
 
+def player(tag):
+    stay(); tap('Live TV', wait=4); stay()
+    if not tap('Watch', wait=10):
+        tap('101 \u00b7 BBC One', wait=10)
+    shot(tag + '-player')
+    open(f'shots/{kind}-{tag}-session.txt', 'wb').write(sh('shell', 'dumpsys', 'media_session'))
+    key('DPAD_CENTER', wait=1); shot(tag + '-controls')
+    key('DPAD_RIGHT', 'DPAD_RIGHT', wait=0.5); shot(tag + '-controls-cursor')
+    key('BACK', wait=2); key('DPAD_LEFT', wait=2); shot(tag + '-channel-list')
+    key('BACK', 'BACK', wait=2); stay()
+
+def search(tag):
+    stay()
+    if tap('Search', wait=4):
+        shot(tag + '-search'); key('BACK', wait=2); key('BACK', wait=2); stay()
+
+player('port' if kind == 'phone' else 'tv')
 settings_tour('main')
+search('main')
 if kind == 'phone':
-    rotate(1); shot('land-home'); settings_tour('land'); rotate(0)
-    rotate(1)
-
-# player and its button bar
-tap('Live TV', wait=4)
-tap('BBC One HD'); tap('BBC One HD', wait=12); shot('player')
-open('shots/%s-session.txt' % kind, 'wb').write(sh('shell', 'dumpsys', 'media_session'))
-key('DPAD_CENTER', wait=2); shot('player-controls')
-key('DPAD_RIGHT', 'DPAD_RIGHT'); shot('player-cursor')
+    rotate(1); stay(); shot('land-home')
+    player('land'); settings_tour('land'); search('land')
 open('shots/%s-log.txt' % kind, 'wb').write(sh('logcat', '-d', '-s', 'AndroidRuntime:E'))

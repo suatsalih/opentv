@@ -177,7 +177,11 @@ fun HomeScreen(
     // guide (onFocusRow) so the grid gets the whole width. Pressing d-pad LEFT from the guide's
     // leftmost (channel) column slides it back and drops focus on the selected category.
     var railExpanded by remember { mutableStateOf(true) }
-    val railOpenWidth = if (LocalConfiguration.current.screenWidthDp < 600) 160.dp else 232.dp
+    val railOpenWidth = when {
+        LocalConfiguration.current.screenWidthDp < 600 -> 160.dp
+        isTelevision -> 200.dp
+        else -> 232.dp
+    }
     val railWidth by animateDpAsState(
         targetValue = if (railExpanded) railOpenWidth else 0.dp,
         animationSpec = if (isTelevision) snap() else spring(),
