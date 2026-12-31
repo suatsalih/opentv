@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Desbloqueie fornecedores, TV em diferido, gravação, filmes e séries</string>
     <string name="premium_settings_owned">Desbloqueado — obrigado</string>
     <string name="premium_about_body">A TV em direto e o guia são gratuitos. O Premium desbloqueia o resto com um único pagamento — sem subscrição — e paga o tempo dedicado a novas funcionalidades, correções e apoio.</string>
-    <string name="settings_screen_fit">Ajuste ao ecrã</string>
-    <string name="settings_screen_fit_note">Se a TV cortar as margens, escolha um número maior até ver tudo.</string>
-    <string name="settings_screen_fit_auto">Automático</string>
 </resources>

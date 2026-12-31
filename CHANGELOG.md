@@ -4,6 +4,7 @@
 
 - **Faster cursor on TVs.** Guide cells take one press each, side menus open at once, and only the
   highlighted row shrinks or scrolls long text.
+- Screen fit is always automatic; the setting is gone.
 - The Settings cog stays on screen when a phone is held sideways.
 - The cursor no longer cuts into text or draws two outlines, and the player buttons fit one line.
 

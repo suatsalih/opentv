@@ -450,7 +450,4 @@
     <string name="premium_settings_free">공급자 추가, 다시 보기, 녹화, 영화 및 시리즈 잠금 해제</string>
     <string name="premium_settings_owned">잠금 해제됨 — 감사합니다</string>
     <string name="premium_about_body">실시간 TV와 편성표는 무료입니다. Premium은 나머지를 한 번의 결제로 잠금 해제하며(구독 없음), 새 기능·수정·지원에 드는 시간을 뒷받침합니다.</string>
-    <string name="settings_screen_fit">화면 맞춤</string>
-    <string name="settings_screen_fit_note">TV에서 가장자리가 잘리면 모두 보일 때까지 더 큰 숫자를 선택하세요.</string>
-    <string name="settings_screen_fit_auto">자동</string>
 </resources>

@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Sağlayıcıların, geriye dönük izlemenin, kaydın, filmlerin ve dizilerin kilidini açın</string>
     <string name="premium_settings_owned">Kilit açık — teşekkürler</string>
     <string name="premium_about_body">Canlı TV ve rehber ücretsizdir. Premium geri kalanı tek ödemeyle açar — abonelik yok — ve yeni özelliklere, düzeltmelere ve desteğe harcanan zamanı karşılar.</string>
-    <string name="settings_screen_fit">Ekrana sığdırma</string>
-    <string name="settings_screen_fit_note">TV kenarları kesiyorsa her şey görünene kadar daha büyük bir sayı seçin.</string>
-    <string name="settings_screen_fit_auto">Otomatik</string>
 </resources>

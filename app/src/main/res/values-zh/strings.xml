@@ -450,7 +450,4 @@
     <string name="premium_settings_free">解锁更多提供商、回看、录制、电影和剧集</string>
     <string name="premium_settings_owned">已解锁——谢谢</string>
     <string name="premium_about_body">直播电视和节目指南免费。Premium 一次付费即可解锁其余功能——无需订阅——并为新功能、修复和支持所花的时间提供支持。</string>
-    <string name="settings_screen_fit">屏幕适配</string>
-    <string name="settings_screen_fit_note">如果电视裁掉了画面边缘，请选择更大的数值，直到全部可见。</string>
-    <string name="settings_screen_fit_auto">自动</string>
 </resources>

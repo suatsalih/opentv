@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Sblocca provider, catch-up, registrazione, film e serie</string>
     <string name="premium_settings_owned">Sbloccato — grazie</string>
     <string name="premium_about_body">La TV in diretta e la guida sono gratuite. Premium sblocca il resto con un solo pagamento — nessun abbonamento — e ripaga il tempo dedicato a nuove funzioni, correzioni e assistenza.</string>
-    <string name="settings_screen_fit">Adattamento allo schermo</string>
-    <string name="settings_screen_fit_note">Se il TV taglia i bordi, scegli un numero più alto finché non si vede tutto.</string>
-    <string name="settings_screen_fit_auto">Automatico</string>
 </resources>

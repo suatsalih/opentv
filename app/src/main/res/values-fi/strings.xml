@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Avaa lisää palveluntarjoajia, catch-up, tallennus, elokuvat ja sarjat</string>
     <string name="premium_settings_owned">Avattu — kiitos</string>
     <string name="premium_about_body">Suorat lähetykset ja ohjelmaopas ovat ilmaisia. Premium avaa loput yhdellä maksulla — ei tilausta — ja kattaa uusiin ominaisuuksiin, korjauksiin ja tukeen käytetyn ajan.</string>
-    <string name="settings_screen_fit">Näytön sovitus</string>
-    <string name="settings_screen_fit_note">Jos televisio leikkaa reunat, valitse suurempi luku, kunnes kaikki näkyy.</string>
-    <string name="settings_screen_fit_auto">Automaattinen</string>
 </resources>

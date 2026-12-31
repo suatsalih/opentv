@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Szolgáltatók, visszajátszás, felvétel, filmek és sorozatok feloldása</string>
     <string name="premium_settings_owned">Feloldva — köszönjük</string>
     <string name="premium_about_body">Az élő tévé és a műsorújság ingyenes. A Premium a többit egyetlen fizetéssel oldja fel — előfizetés nélkül —, és fedezi az új funkciókra, javításokra és támogatásra fordított időt.</string>
-    <string name="settings_screen_fit">Képernyőhöz igazítás</string>
-    <string name="settings_screen_fit_note">Ha a tévé levágja a széleket, válasszon nagyobb számot, amíg minden látszik.</string>
-    <string name="settings_screen_fit_auto">Automatikus</string>
 </resources>

@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Lås opp flere leverandører, catch-up, opptak, filmer og serier</string>
     <string name="premium_settings_owned">Låst opp — takk</string>
     <string name="premium_about_body">Direkte-TV og guiden er gratis. Premium låser opp resten med én betaling — ingen abonnement — og betaler for tiden som går med til nye funksjoner, rettelser og støtte.</string>
-    <string name="settings_screen_fit">Skjermtilpasning</string>
-    <string name="settings_screen_fit_note">Hvis TV-en kutter kantene, velg et høyere tall til alt vises.</string>
-    <string name="settings_screen_fit_auto">Automatisk</string>
 </resources>

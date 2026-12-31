@@ -134,33 +134,25 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                        val screenFit by settings.screenFit.collectAsState()
                         val inPip by app.opentv.core.PipState.inPip.collectAsState()
-                        val auto = screenFit == ScreenFit.AUTO
-                        val percent = when {
-                            inPip -> 0
-                            !auto -> screenFit
-                            isTelevision -> ScreenFit.AUTO_TV_PERCENT
-                            else -> 0
-                        }
+                        // TVs often crop the outer edge of the picture, so menus stay clear of it.
+                        val percent = if (isTelevision && !inPip) ScreenFit.AUTO_TV_PERCENT else 0
                         val margin = PaddingValues(
                             horizontal = maxWidth * (percent / 100f),
                             vertical = maxHeight * (percent / 100f),
                         )
-                        CompositionLocalProvider(
-                            LocalUiMargin provides if (auto) margin else PaddingValues(0.dp),
-                        ) {
-                        Box(Modifier.fillMaxSize().padding(if (auto) PaddingValues(0.dp) else margin)) {
+                        CompositionLocalProvider(LocalUiMargin provides margin) {
                         var crash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
                         val report = crash
                         if (report != null) {
-                            CrashScreen(report) {
-                                CrashReport.dismiss(this@MainActivity)
-                                crash = null
+                            Box(Modifier.padding(LocalUiMargin.current)) {
+                                CrashScreen(report) {
+                                    CrashReport.dismiss(this@MainActivity)
+                                    crash = null
+                                }
                             }
                         } else {
                             PhoneScale(isTelevision) { OpenTvApp(isTelevision = isTelevision) }
-                        }
                         }
                         }
                     }

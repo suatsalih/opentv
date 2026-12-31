@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Ontgrendel providers, terugkijken, opnemen, films &amp; series</string>
     <string name="premium_settings_owned">Ontgrendeld — bedankt</string>
     <string name="premium_about_body">Live-tv en de gids zijn gratis. Premium ontgrendelt de rest met één betaling — geen abonnement — en betaalt de tijd die in nieuwe functies, oplossingen en ondersteuning gaat.</string>
-    <string name="settings_screen_fit">Schermaanpassing</string>
-    <string name="settings_screen_fit_note">Snijdt je tv de randen af, kies dan een hoger getal tot alles zichtbaar is.</string>
-    <string name="settings_screen_fit_auto">Automatisch</string>
 </resources>

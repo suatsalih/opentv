@@ -450,7 +450,4 @@
     <string name="premium_settings_free">افتح مزوّدين إضافيين والمشاهدة الفائتة والتسجيل والأفلام والمسلسلات</string>
     <string name="premium_settings_owned">مفتوح — شكرًا لك</string>
     <string name="premium_about_body">البث المباشر والدليل مجانيان. يفتح Premium الباقي بدفعة واحدة — بلا اشتراك — ويغطي الوقت المبذول في الميزات الجديدة والإصلاحات والدعم.</string>
-    <string name="settings_screen_fit">ملاءمة الشاشة</string>
-    <string name="settings_screen_fit_note">إذا كان التلفزيون يقطع الحواف، فاختر رقمًا أكبر حتى يظهر كل شيء.</string>
-    <string name="settings_screen_fit_auto">تلقائي</string>
 </resources>

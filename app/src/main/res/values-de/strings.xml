@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Weitere Anbieter, Catch-up, Aufnahmen, Filme &amp; Serien freischalten</string>
     <string name="premium_settings_owned">Freigeschaltet — danke</string>
     <string name="premium_about_body">Live-TV und der Programmführer sind kostenlos. Premium schaltet den Rest mit einer Zahlung frei — kein Abo — und finanziert die Zeit für neue Funktionen, Fehlerbehebungen und Support.</string>
-    <string name="settings_screen_fit">Bildschirmanpassung</string>
-    <string name="settings_screen_fit_note">Schneidet der Fernseher die Ränder ab, wähle einen höheren Wert, bis alles sichtbar ist.</string>
-    <string name="settings_screen_fit_auto">Automatisch</string>
 </resources>

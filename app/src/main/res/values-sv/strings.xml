@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Lås upp fler leverantörer, catch-up, inspelning, filmer och serier</string>
     <string name="premium_settings_owned">Upplåst — tack</string>
     <string name="premium_about_body">Direktsänd tv och guiden är gratis. Premium låser upp resten med en enda betalning — inget abonnemang — och betalar för tiden som läggs på nya funktioner, rättningar och support.</string>
-    <string name="settings_screen_fit">Skärmanpassning</string>
-    <string name="settings_screen_fit_note">Om TV:n skär av kanterna, välj ett högre tal tills allt syns.</string>
-    <string name="settings_screen_fit_auto">Automatiskt</string>
 </resources>

@@ -450,7 +450,4 @@
     <string name="premium_settings_free">ปลดล็อกผู้ให้บริการเพิ่ม ดูย้อนหลัง การบันทึก ภาพยนตร์และซีรีส์</string>
     <string name="premium_settings_owned">ปลดล็อกแล้ว — ขอบคุณ</string>
     <string name="premium_about_body">ทีวีสดและผังรายการใช้ฟรี Premium ปลดล็อกส่วนที่เหลือด้วยการจ่ายครั้งเดียว — ไม่มีการสมัครสมาชิก — และช่วยสนับสนุนเวลาที่ใช้ในการพัฒนาฟีเจอร์ใหม่ การแก้ไข และการช่วยเหลือ</string>
-    <string name="settings_screen_fit">ปรับพอดีหน้าจอ</string>
-    <string name="settings_screen_fit_note">หากทีวีตัดขอบภาพ ให้เลือกตัวเลขที่มากขึ้นจนเห็นครบทุกส่วน</string>
-    <string name="settings_screen_fit_auto">อัตโนมัติ</string>
 </resources>

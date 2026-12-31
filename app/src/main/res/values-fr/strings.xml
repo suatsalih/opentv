@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Débloquez fournisseurs, replay, enregistrement, films et séries</string>
     <string name="premium_settings_owned">Débloqué — merci</string>
     <string name="premium_about_body">La TV en direct et le guide sont gratuits. Premium débloque le reste en un seul paiement — sans abonnement — et finance le temps consacré aux nouvelles fonctions, aux corrections et à l\'assistance.</string>
-    <string name="settings_screen_fit">Ajustement à l’écran</string>
-    <string name="settings_screen_fit_note">Si votre téléviseur coupe les bords, choisissez une valeur plus élevée jusqu’à tout voir.</string>
-    <string name="settings_screen_fit_auto">Automatique</string>
 </resources>

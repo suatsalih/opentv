@@ -450,7 +450,4 @@
     <string name="premium_settings_free">プロバイダー追加・見逃し視聴・録画・映画とシリーズを解除</string>
     <string name="premium_settings_owned">解除済み — ありがとうございます</string>
     <string name="premium_about_body">ライブ TV と番組表は無料です。Premium は残りを 1 回の支払いで解除し（サブスクリプションなし）、新機能・修正・サポートにかける時間を支えます。</string>
-    <string name="settings_screen_fit">画面の調整</string>
-    <string name="settings_screen_fit_note">テレビで端が切れる場合は、すべて表示されるまで大きい数値を選んでください。</string>
-    <string name="settings_screen_fit_auto">自動</string>
 </resources>

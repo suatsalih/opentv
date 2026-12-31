@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Ξεκλειδώστε παρόχους, catch-up, εγγραφή, ταινίες και σειρές</string>
     <string name="premium_settings_owned">Ξεκλείδωτο — ευχαριστούμε</string>
     <string name="premium_about_body">Η ζωντανή TV και ο οδηγός είναι δωρεάν. Το Premium ξεκλειδώνει τα υπόλοιπα με μία πληρωμή — χωρίς συνδρομή — και καλύπτει τον χρόνο για νέες λειτουργίες, διορθώσεις και υποστήριξη.</string>
-    <string name="settings_screen_fit">Προσαρμογή οθόνης</string>
-    <string name="settings_screen_fit_note">Αν η τηλεόραση κόβει τις άκρες, επιλέξτε μεγαλύτερο αριθμό μέχρι να φαίνονται όλα.</string>
-    <string name="settings_screen_fit_auto">Αυτόματα</string>
 </resources>

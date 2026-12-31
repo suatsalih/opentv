@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Odblokuj dostawców, oglądanie wstecz, nagrywanie, filmy i seriale</string>
     <string name="premium_settings_owned">Odblokowane — dziękujemy</string>
     <string name="premium_about_body">Telewizja na żywo i przewodnik są za darmo. Premium odblokowuje resztę jedną płatnością — bez subskrypcji — i pokrywa czas poświęcony na nowe funkcje, poprawki i wsparcie.</string>
-    <string name="settings_screen_fit">Dopasowanie do ekranu</string>
-    <string name="settings_screen_fit_note">Jeśli telewizor obcina brzegi, wybierz większą liczbę, aż wszystko będzie widoczne.</string>
-    <string name="settings_screen_fit_auto">Automatycznie</string>
 </resources>

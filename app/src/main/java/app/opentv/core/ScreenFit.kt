@@ -25,13 +25,8 @@ object ScreenFit {
     const val DESIGN_WIDTH_DP = 960
     const val DESIGN_HEIGHT_DP = 540
 
-    /** The setting's "work it out for me" value. */
-    const val AUTO = -1
-
     /** TVs often crop the outer edge of the picture; this much on each side keeps menus visible. */
     const val AUTO_TV_PERCENT = 5
-
-    const val MAX_PERCENT = 10
 
     fun tvDensityDpi(widthPx: Int, heightPx: Int): Int {
         val long = max(widthPx, heightPx)
@@ -54,8 +49,7 @@ object ScreenFit {
 }
 
 /**
- * The margin screens keep clear of the edges when the screen-fit setting is automatic. Video stays
- * full screen; only menus and controls move in. Zero when a size was picked by hand, because then
- * the whole app, video included, is already inset.
+ * The margin screens keep clear of the edges on a TV. Video stays full screen; only menus and
+ * controls move in. Zero on phones and tablets.
  */
 val LocalUiMargin = compositionLocalOf { PaddingValues(0.dp) }

@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Mở khóa thêm nhà cung cấp, xem lại, ghi hình, phim và phim bộ</string>
     <string name="premium_settings_owned">Đã mở khóa — cảm ơn bạn</string>
     <string name="premium_about_body">TV trực tiếp và lịch phát sóng là miễn phí. Premium mở khóa phần còn lại với một lần thanh toán — không đăng ký định kỳ — và chi trả cho thời gian làm tính năng mới, sửa lỗi và hỗ trợ.</string>
-    <string name="settings_screen_fit">Vừa màn hình</string>
-    <string name="settings_screen_fit_note">Nếu TV cắt mất viền, hãy chọn số lớn hơn cho đến khi thấy đầy đủ.</string>
-    <string name="settings_screen_fit_auto">Tự động</string>
 </resources>

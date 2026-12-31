@@ -450,7 +450,4 @@
     <string name="premium_settings_free">Buka penyedia lain, siaran ulang, perekaman, film &amp; serial</string>
     <string name="premium_settings_owned">Terbuka — terima kasih</string>
     <string name="premium_about_body">TV langsung dan panduan gratis. Premium membuka sisanya dengan satu kali bayar — tanpa langganan — dan membiayai waktu untuk fitur baru, perbaikan, dan dukungan.</string>
-    <string name="settings_screen_fit">Paskan layar</string>
-    <string name="settings_screen_fit_note">Jika TV memotong tepi layar, pilih angka lebih besar sampai semuanya terlihat.</string>
-    <string name="settings_screen_fit_auto">Otomatis</string>
 </resources>
