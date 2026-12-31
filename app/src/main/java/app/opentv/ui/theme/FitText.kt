@@ -5,6 +5,8 @@
  */
 package app.opentv.ui.theme
 
+import android.content.res.Configuration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.basicMarquee
@@ -54,7 +56,29 @@ fun FitText(
     style: TextStyle = LocalTextStyle.current,
     /** How many times overflowing text scrolls through before resting. */
     passes: Int = Int.MAX_VALUE,
+    /**
+     * On a TV, false draws the text once, ending in an ellipsis if it's too long. Lists pass it for rows
+     * without the cursor: measuring and scrolling every row made the remote lag on TV boxes.
+     */
+    fit: Boolean = true,
 ) {
+    val tv = LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK ==
+        Configuration.UI_MODE_TYPE_TELEVISION
+    if (!fit && tv) {
+        Text(
+            text = text,
+            modifier = modifier,
+            color = color,
+            fontSize = fontSize,
+            fontStyle = fontStyle,
+            fontWeight = fontWeight,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            style = style,
+        )
+        return
+    }
     val screenWidth = LocalConfiguration.current.screenWidthDp
     var scale by remember(text, screenWidth, maxLines) { mutableFloatStateOf(1f) }
     var scrolls by remember(text, screenWidth, maxLines) { mutableStateOf(false) }

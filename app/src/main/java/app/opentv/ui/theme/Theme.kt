@@ -5,6 +5,9 @@
  */
 package app.opentv.ui.theme
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.ripple.RippleAlpha
@@ -86,12 +89,14 @@ fun OpenTvTheme(
     content: @Composable () -> Unit,
 ) {
     val colors = if (darkTheme) DarkScheme else LightScheme
+    val uiMode = LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK
+    val corner = if (uiMode == Configuration.UI_MODE_TYPE_TELEVISION) 10.dp else 24.dp
     MaterialTheme(colorScheme = colors, typography = OpenTvTypography) {
         // Make remote-control focus unmistakable on every screen: plain clickable rows get a
         // tinted fill and outline (TvFocusIndication), and Material's own buttons, switches and
         // radio buttons a strong accent tint instead of their barely-visible default.
         CompositionLocalProvider(
-            LocalIndication provides TvFocusIndication(colors.primary),
+            LocalIndication provides TvFocusIndication(colors.primary, corner),
             LocalRippleConfiguration provides RippleConfiguration(
                 color = colors.primary,
                 rippleAlpha = RippleAlpha(

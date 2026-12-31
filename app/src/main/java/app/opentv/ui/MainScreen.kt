@@ -5,6 +5,11 @@
  */
 package app.opentv.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import app.opentv.ui.theme.FitText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
@@ -165,6 +170,7 @@ fun MainScreen(
     Column(Modifier.fillMaxSize()) {
       Row(Modifier.weight(1f).fillMaxWidth()) {
         NavRail(
+            animate = !isTelevision,
             tabs = visibleTabs,
             current = tab,
             onSelect = { tab = it },
@@ -263,6 +269,7 @@ private fun StatusBar() {
 
 @Composable
 private fun NavRail(
+    animate: Boolean,
     tabs: List<Tab>,
     current: Tab,
     onSelect: (Tab) -> Unit,
@@ -276,22 +283,29 @@ private fun NavRail(
     var expanded by remember { mutableStateOf(false) }
     val width by animateDpAsState(
         targetValue = if (expanded) RAIL_EXPANDED else RAIL_COLLAPSED,
+        animationSpec = if (animate) spring() else snap(),
         label = "railWidth",
     )
 
+    // A phone on its side is far shorter than the menu: tighten it (and let it scroll) so
+    // Search, Profiles and the Settings cog at the bottom never fall off the screen.
+    BoxWithConstraints(modifier.fillMaxHeight()) {
+    val compact = maxHeight < 500.dp
+    val showLogo = maxHeight >= 420.dp
     Column(
-        modifier
+        Modifier
             .width(width)
             .fillMaxHeight()
             .background(MaterialTheme.colorScheme.background)
             .focusGroup()
             .onFocusChanged { expanded = it.hasFocus }
-            .padding(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .then(if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .padding(vertical = if (compact) 4.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 4.dp),
     ) {
         // Brand: the logo mark alone when collapsed, the mark + "OpenTV" wordmark when open. The
         // name stays on purpose — it's what people search for.
-        Row(
+        if (showLogo) Row(
             Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -311,18 +325,19 @@ private fun NavRail(
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
+        if (!compact) Spacer(Modifier.height(8.dp))
 
         tabs.forEach { t ->
-            RailItem(t.icon, stringResource(t.labelRes), expanded, current == t) { onSelect(t) }
+            RailItem(t.icon, stringResource(t.labelRes), expanded, current == t, compact) { onSelect(t) }
         }
 
-        Spacer(Modifier.height(1.dp).fillMaxWidth())
-        Spacer(Modifier.weight(1f))
+        // Pushes the bottom group down; a scrolling (compact) menu has no spare height to share.
+        if (!compact) Spacer(Modifier.weight(1f))
 
-        RailItem(Icons.Outlined.Search, stringResource(R.string.nav_search), expanded, false, onOpenSearch)
-        RailItem(Icons.Outlined.Person, activeProfileName, expanded, false, onOpenProfiles)
-        RailItem(Icons.Outlined.Settings, stringResource(R.string.nav_settings), expanded, false, onOpenSettings)
+        RailItem(Icons.Outlined.Search, stringResource(R.string.nav_search), expanded, false, compact, onOpenSearch)
+        RailItem(Icons.Outlined.Person, activeProfileName, expanded, false, compact, onOpenProfiles)
+        RailItem(Icons.Outlined.Settings, stringResource(R.string.nav_settings), expanded, false, compact, onOpenSettings)
+    }
     }
 }
 
@@ -332,6 +347,7 @@ private fun RailItem(
     label: String,
     expanded: Boolean,
     selected: Boolean,
+    compact: Boolean,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -352,7 +368,7 @@ private fun RailItem(
             .background(bg)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = label, tint = tint)

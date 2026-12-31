@@ -5,6 +5,8 @@
  */
 package app.opentv.ui.channels
 
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import app.opentv.ui.theme.FitText
@@ -178,6 +180,7 @@ fun HomeScreen(
     val railOpenWidth = if (LocalConfiguration.current.screenWidthDp < 600) 160.dp else 232.dp
     val railWidth by animateDpAsState(
         targetValue = if (railExpanded) railOpenWidth else 0.dp,
+        animationSpec = if (isTelevision) snap() else spring(),
         label = "railWidth",
     )
     val railFocusRequester = remember { FocusRequester() }
@@ -936,6 +939,7 @@ private fun QualityChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
     FitText(
         text = label,
         style = MaterialTheme.typography.titleMedium,
@@ -943,7 +947,9 @@ private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit, mod
         color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
         else MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
+        fit = focused,
         modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(

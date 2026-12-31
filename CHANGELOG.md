@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.9
+
+- **Faster cursor on TVs.** Guide cells take one press each, side menus open at once, and only the
+  highlighted row shrinks or scrolls long text.
+- The Settings cog stays on screen when a phone is held sideways.
+- The cursor no longer cuts into text or draws two outlines, and the player buttons fit one line.
+
 ## 0.12.8
 
 - **TVs: the picture fits the screen.** Every TV size and resolution now draws the same layout,

@@ -125,7 +125,7 @@ fun GuidePreview(
                     else Modifier,
                 )
                 .onFocusChanged { focused = it.isFocused }
-                .clickable(onClick = onWatch),
+                .clickable(interactionSource = null, indication = null, onClick = onWatch),
             contentAlignment = Alignment.Center,
         ) {
             // Logo sits behind everything as the fallback / shutter.

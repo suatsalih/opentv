@@ -794,7 +794,7 @@ fun PlayerScreen(
 
                 // Buttons that don't fit on one line move to the next, so none is ever cut off.
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (controller.isSeekable) {
@@ -955,6 +955,7 @@ private fun ChannelListRow(
             style = MaterialTheme.typography.labelMedium,
             color = fg.copy(alpha = 0.7f),
             maxLines = 1,
+            fit = focused,
             modifier = Modifier.width(40.dp),
         )
         AsyncImage(
@@ -1161,11 +1162,11 @@ private fun BarChip(
                 if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
                 else Modifier,
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = label, tint = if (focused) content else (iconTint ?: content), modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = label, tint = if (focused) content else (iconTint ?: content), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = content)
     }

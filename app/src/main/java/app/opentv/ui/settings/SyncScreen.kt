@@ -232,7 +232,9 @@ private fun NasPane(viewModel: SyncViewModel) {
 
             Spacer(Modifier.height(20.dp))
             Row(
-                Modifier.toggleable(value = autoSync, onValueChange = { viewModel.setNasAutoSync(it) }),
+                Modifier
+                    .toggleable(value = autoSync, onValueChange = { viewModel.setNasAutoSync(it) })
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -306,7 +308,7 @@ private fun NumKey(label: String, onClick: () -> Unit) {
                 if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
                 else Modifier,
             )
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = fg)

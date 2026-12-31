@@ -225,7 +225,7 @@ private fun ChannelListRow(
                 focused = it.isFocused
                 if (it.isFocused) onFocus()
             }
-            .clickable(onClick = onSelect)
+            .clickable(interactionSource = null, indication = null, onClick = onSelect)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -233,6 +233,7 @@ private fun ChannelListRow(
             FitText(
                 "$num",
                 passes = GRID_SCROLL_PASSES,
+                fit = focused,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -250,6 +251,7 @@ private fun ChannelListRow(
                 FitText(
                     row.primary.shownName,
                     passes = GRID_SCROLL_PASSES,
+                    fit = focused,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     modifier = Modifier.weight(1f, fill = false),
@@ -259,6 +261,7 @@ private fun ChannelListRow(
                     FitText(
                         stringResource(R.string.guide_qualities_count, row.variants.size),
                         passes = GRID_SCROLL_PASSES,
+                        fit = focused,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -271,6 +274,7 @@ private fun ChannelListRow(
                 text = nowProg?.let { "${clockFormat.format(Date(it.startUtcMillis))}  ${it.title}" }
                     ?: stringResource(R.string.guide_no_info),
                 passes = GRID_SCROLL_PASSES,
+                fit = focused,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -297,6 +301,7 @@ private fun ChannelListRow(
                 FitText(
                     stringResource(R.string.guide_next_prefix, clockFormat.format(Date(next.startUtcMillis)), next.title),
                     passes = GRID_SCROLL_PASSES,
+                    fit = focused,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     maxLines = 1,
@@ -328,6 +333,7 @@ private fun TimeHeader(
         FitText(
             title,
             passes = GRID_SCROLL_PASSES,
+            fit = focused,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -407,7 +413,7 @@ private fun GuideRow(
                     focused = it.isFocused
                     if (it.isFocused) onFocus()
                 }
-                .clickable(onClick = onSelect)
+                .clickable(interactionSource = null, indication = null, onClick = onSelect)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -416,6 +422,7 @@ private fun GuideRow(
                     FitText(
                         "$num",
                         passes = GRID_SCROLL_PASSES,
+                        fit = focused,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -434,6 +441,7 @@ private fun GuideRow(
                 FitText(
                     row.primary.shownName,
                     passes = GRID_SCROLL_PASSES,
+                    fit = focused,
                     style = MaterialTheme.typography.titleMedium,
                     color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurface,
@@ -443,6 +451,7 @@ private fun GuideRow(
                     FitText(
                         stringResource(R.string.guide_qualities_count, row.variants.size),
                         passes = GRID_SCROLL_PASSES,
+                        fit = focused,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.primary,
@@ -553,12 +562,12 @@ private fun ProgrammeBlock(title: String, width: Dp, isNow: Boolean, progress: F
                 else Modifier,
             )
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = null, indication = null, onClick = onClick),
     ) {
         FitText(
             title,
             passes = GRID_SCROLL_PASSES,
+            fit = focused,
             style = MaterialTheme.typography.bodyMedium,
             color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
             else MaterialTheme.colorScheme.onSurface,

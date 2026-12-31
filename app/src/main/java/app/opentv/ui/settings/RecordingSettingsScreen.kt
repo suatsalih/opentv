@@ -357,7 +357,7 @@ private fun formatBytes(bytes: Long): String {
 @Composable
 private fun ToggleRow(label: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(value = checked, onValueChange = onCheckedChange).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().toggleable(value = checked, onValueChange = onCheckedChange).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -534,7 +534,7 @@ private fun TargetRow(label: String, subtitle: String, selected: Boolean, onClic
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

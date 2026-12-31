@@ -700,6 +700,6 @@ class PlayerController(
         const val PREVIEW_BUFFER_MILLIS = 15_000
         const val PREVIEW_BUFFER_FOR_PLAYBACK_MILLIS = 1_000
         const val PREVIEW_BUFFER_AFTER_REBUFFER_MILLIS = 2_000
-        const val PREVIEW_SWITCH_DEBOUNCE_MILLIS = 500L
+        const val PREVIEW_SWITCH_DEBOUNCE_MILLIS = 900L
     }
 }

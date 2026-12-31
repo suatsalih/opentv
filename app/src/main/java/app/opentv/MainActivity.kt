@@ -657,7 +657,6 @@ private fun RecordingSwitchBanner() {
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (focused) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .onFocusChanged { focused = it.isFocused }
-                    .focusable()
                     .clickable { app.opentv.core.RecordingSignals.suppress(current.recordingId) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )

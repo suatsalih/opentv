@@ -323,7 +323,7 @@ private fun SleepOption(label: String, selected: Boolean, onSelect: () -> Unit) 
         Modifier
             .fillMaxWidth()
             .selectable(selected = selected, onClick = onSelect)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
@@ -356,7 +356,7 @@ private fun ThemeOption(label: String, selected: Boolean, onSelect: () -> Unit) 
         Modifier
             .fillMaxWidth()
             .selectable(selected = selected, onClick = onSelect)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
@@ -375,7 +375,8 @@ private fun ToggleRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { onToggle(!checked) },
+            .clickable { onToggle(!checked) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).widthIn(max = 640.dp)) {
@@ -413,7 +414,8 @@ private fun ContentToggleRow(
             Modifier
                 .weight(1f)
                 .widthIn(max = 640.dp)
-                .clickable { onToggle(!checked) },
+                .clickable { onToggle(!checked) }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(

@@ -237,7 +237,7 @@ private fun LinkLine(label: String, value: String, url: String = "https://$value
                     )
                 }.onFailure { Toast.makeText(context, url, Toast.LENGTH_LONG).show() }
             }
-            .padding(vertical = 6.dp, horizontal = 6.dp),
+            .padding(vertical = 8.dp, horizontal = 12.dp),
     ) {
         Text(
             "$label:  ",

@@ -176,7 +176,7 @@ private fun HubRow(entry: HubEntry) {
                 if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
                 else Modifier,
             )
-            .clickable(onClick = entry.onClick)
+            .clickable(interactionSource = null, indication = null, onClick = entry.onClick)
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

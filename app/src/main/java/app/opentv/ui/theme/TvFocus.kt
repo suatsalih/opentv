@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.theme
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.IndicationNodeFactory
@@ -29,18 +30,25 @@ import kotlinx.coroutines.launch
  * rows looked as if the cursor wasn't moving. Touch screens never focus these, so phones look
  * unchanged.
  */
-internal class TvFocusIndication(private val color: Color) : IndicationNodeFactory {
+/** Buttons, chips and menu entries are no taller than this; taller things are rows and cards. */
+private val PILL_HEIGHT = 56.dp
+
+internal class TvFocusIndication(
+    private val color: Color,
+    private val corner: Dp,
+) : IndicationNodeFactory {
 
     override fun create(interactionSource: InteractionSource): DelegatableNode =
-        FocusNode(interactionSource, color)
+        FocusNode(interactionSource, color, corner)
 
-    override fun equals(other: Any?): Boolean = other is TvFocusIndication && other.color == color
+    override fun equals(other: Any?): Boolean = other is TvFocusIndication && other.color == color && other.corner == corner
 
-    override fun hashCode(): Int = color.hashCode()
+    override fun hashCode(): Int = 31 * color.hashCode() + corner.hashCode()
 
     private class FocusNode(
         private val interactionSource: InteractionSource,
         private val color: Color,
+        private val corner: Dp,
     ) : DelegatingNode(), DrawModifierNode {
 
         private var focused = false
@@ -70,7 +78,7 @@ internal class TvFocusIndication(private val color: Color) : IndicationNodeFacto
         override fun ContentDrawScope.draw() {
             drawContent()
             if (!focused) return
-            val radius = CornerRadius(24.dp.toPx())
+            val radius = CornerRadius(if (size.height <= PILL_HEIGHT.toPx()) size.height / 2f else corner.toPx())
             val stroke = 3.dp.toPx()
             drawRoundRect(color.copy(alpha = 0.22f), cornerRadius = radius)
             // A stroke is centred on its path, so pull it in by half its width or it spills over.
