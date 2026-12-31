@@ -6,6 +6,7 @@
   menus stay clear of the edges, and the cursor outline no longer spills past what it marks.
 - **Screen fit setting** (Settings → Display) for TVs that crop more or less than usual.
 - Poster grids are evenly spaced.
+- Rounder cursor outline, and provider names no longer show codes such as `&amp;`.
 
 - **Exit really closes the app.** Choosing Exit, or swiping OpenTV away, now ends it completely.
   A recording in progress carries on.

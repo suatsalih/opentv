@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.vod
 
+import app.opentv.data.parser.ChannelNameNormalizer
 import app.opentv.ui.theme.FitText
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
@@ -117,7 +118,7 @@ fun MoviesScreen(
             )
         }
         CategoryChips(
-            entries = categories.map { it.id to it.name },
+            entries = categories.map { it.id to ChannelNameNormalizer.decodeEntities(it.name) },
             selected = browseCategory,
             onSelectHome = { browseCategory = null },
             onSelectCategory = { id -> browseCategory = id; viewModel.selectMovieCategory(id) },
@@ -211,7 +212,7 @@ fun SeriesScreen(
             )
         }
         CategoryChips(
-            entries = categories.map { it.id to it.name },
+            entries = categories.map { it.id to ChannelNameNormalizer.decodeEntities(it.name) },
             selected = browseCategory,
             onSelectHome = { browseCategory = null },
             onSelectCategory = { id -> browseCategory = id; viewModel.selectSeriesCategory(id) },

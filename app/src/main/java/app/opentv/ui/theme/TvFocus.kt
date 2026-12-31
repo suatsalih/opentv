@@ -70,7 +70,7 @@ internal class TvFocusIndication(private val color: Color) : IndicationNodeFacto
         override fun ContentDrawScope.draw() {
             drawContent()
             if (!focused) return
-            val radius = CornerRadius(14.dp.toPx())
+            val radius = CornerRadius(24.dp.toPx())
             val stroke = 3.dp.toPx()
             drawRoundRect(color.copy(alpha = 0.22f), cornerRadius = radius)
             // A stroke is centred on its path, so pull it in by half its width or it spills over.
