@@ -12,7 +12,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * Makes a TV of any size and resolution draw the same picture.
@@ -37,7 +36,8 @@ object ScreenFit {
     fun tvDensityDpi(widthPx: Int, heightPx: Int): Int {
         val long = max(widthPx, heightPx)
         val short = min(widthPx, heightPx)
-        return (160f * min(long / DESIGN_WIDTH_DP.toFloat(), short / DESIGN_HEIGHT_DP.toFloat())).roundToInt()
+        // Rounded down, so the screen is never a hair smaller than the canvas.
+        return min(long * 160 / DESIGN_WIDTH_DP, short * 160 / DESIGN_HEIGHT_DP)
     }
 
     fun wrapForTv(context: Context): Context {
