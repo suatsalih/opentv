@@ -383,7 +383,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
             }
 
             screen(Routes.EDIT_SOURCE) { entry ->
-                val sourceId = entry.arguments?.getString("sourceId")?.toLongOrNull() ?: return@composable
+                val sourceId = entry.arguments?.getString("sourceId")?.toLongOrNull() ?: return@screen
                 AddSourceScreen(
                     viewModel = sourcesViewModel,
                     editingSourceId = sourceId,
@@ -537,7 +537,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
             }
 
             screen(Routes.SERIES_DETAIL) { entry ->
-                val seriesId = entry.arguments?.getString("seriesId")?.toLongOrNull() ?: return@composable
+                val seriesId = entry.arguments?.getString("seriesId")?.toLongOrNull() ?: return@screen
                 SeriesDetailScreen(
                     seriesId = seriesId,
                     viewModel = vodViewModel,
@@ -552,7 +552,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
             }
 
             screen(Routes.MOVIE_DETAIL) { entry ->
-                val movieId = entry.arguments?.getString("movieId")?.toLongOrNull() ?: return@composable
+                val movieId = entry.arguments?.getString("movieId")?.toLongOrNull() ?: return@screen
                 MovieDetailScreen(
                     movieId = movieId,
                     viewModel = vodViewModel,
