@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.vod
 
+import app.opentv.core.LocalUiMargin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -397,6 +398,7 @@ fun VodPlayerScreen(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
+                    .padding(LocalUiMargin.current)
                     .padding(horizontal = 28.dp, vertical = 20.dp),
             ) {
                 if (vodPanel != VodPanel.NONE) {

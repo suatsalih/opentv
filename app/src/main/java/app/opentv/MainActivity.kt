@@ -8,6 +8,12 @@ package app.opentv
 import app.opentv.ui.CrashScreen
 import app.opentv.core.CrashReport
 import android.app.PictureInPictureParams
+import app.opentv.core.ScreenFit
+import app.opentv.core.LocalUiMargin
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavBackStackEntry
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
@@ -98,7 +104,10 @@ class MainActivity : ComponentActivity() {
     // Apply the chosen UI language before any view or resource is resolved. A language change in
     // settings calls recreate(), which re-runs this with the new tag.
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(app.opentv.core.LocaleUtils.wrap(newBase))
+        val localised = app.opentv.core.LocaleUtils.wrap(newBase)
+        super.attachBaseContext(
+            if (isRunningOnTelevision(newBase)) ScreenFit.wrapForTv(localised) else localised,
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,7 +133,24 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        val screenFit by settings.screenFit.collectAsState()
+                        val inPip by app.opentv.core.PipState.inPip.collectAsState()
+                        val auto = screenFit == ScreenFit.AUTO
+                        val percent = when {
+                            inPip -> 0
+                            !auto -> screenFit
+                            isTelevision -> ScreenFit.AUTO_TV_PERCENT
+                            else -> 0
+                        }
+                        val margin = PaddingValues(
+                            horizontal = maxWidth * (percent / 100f),
+                            vertical = maxHeight * (percent / 100f),
+                        )
+                        CompositionLocalProvider(
+                            LocalUiMargin provides if (auto) margin else PaddingValues(0.dp),
+                        ) {
+                        Box(Modifier.fillMaxSize().padding(if (auto) PaddingValues(0.dp) else margin)) {
                         var crash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
                         val report = crash
                         if (report != null) {
@@ -134,6 +160,8 @@ class MainActivity : ComponentActivity() {
                             }
                         } else {
                             PhoneScale(isTelevision) { OpenTvApp(isTelevision = isTelevision) }
+                        }
+                        }
                         }
                     }
                 }
@@ -256,6 +284,13 @@ object Routes {
     }
 }
 
+/** A destination kept clear of the screen edges. The video players don't use it: video fills. */
+private fun NavGraphBuilder.screen(route: String, content: @Composable (NavBackStackEntry) -> Unit) {
+    composable(route) { entry ->
+        Box(Modifier.fillMaxSize().padding(LocalUiMargin.current)) { content(entry) }
+    }
+}
+
 @Composable
 private fun OpenTvApp(isTelevision: Boolean) {
     val navController = rememberNavController()
@@ -336,7 +371,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
 
     Box(Modifier.fillMaxSize()) {
         NavHost(navController = navController, startDestination = start) {
-            composable(Routes.ADD_SOURCE) {
+            screen(Routes.ADD_SOURCE) {
                 AddSourceScreen(
                     viewModel = sourcesViewModel,
                     onFinished = {
@@ -347,7 +382,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.EDIT_SOURCE) { entry ->
+            screen(Routes.EDIT_SOURCE) { entry ->
                 val sourceId = entry.arguments?.getString("sourceId")?.toLongOrNull() ?: return@composable
                 AddSourceScreen(
                     viewModel = sourcesViewModel,
@@ -356,7 +391,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.HOME) {
+            screen(Routes.HOME) {
                 MainScreen(
                     isTelevision = isTelevision,
                     hasSources = sourcesUi.sources.isNotEmpty(),
@@ -412,14 +447,14 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.PROFILES) {
+            screen(Routes.PROFILES) {
                 ProfilesScreen(
                     viewModel = profilesViewModel,
                     onBack = { navController.popBackStack() },
                 )
             }
 
-            composable(Routes.SEARCH) {
+            screen(Routes.SEARCH) {
                 SearchScreen(
                     onPlayChannel = { channel -> navController.navigate(Routes.player(channel.id)) },
                     onPlayMovie = { movie ->
@@ -437,7 +472,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.SETTINGS_HUB) {
+            screen(Routes.SETTINGS_HUB) {
                 SettingsHubScreen(
                     onOpenProviders = { navController.navigate(Routes.PROVIDERS) },
                     onOpenGuide = { navController.navigate(Routes.EPG_SETTINGS) },
@@ -452,27 +487,27 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.SYNC) {
+            screen(Routes.SYNC) {
                 SyncScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.REC_SETTINGS) {
+            screen(Routes.REC_SETTINGS) {
                 RecordingSettingsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.CHANNELS) {
+            screen(Routes.CHANNELS) {
                 ChannelManagerScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.WEB_MANAGER) {
+            screen(Routes.WEB_MANAGER) {
                 WebManagerScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.PARENTAL) {
+            screen(Routes.PARENTAL) {
                 ParentalControlsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.PROVIDERS) {
+            screen(Routes.PROVIDERS) {
                 ProvidersScreen(
                     viewModel = sourcesViewModel,
                     onAddSource = { navController.navigate(Routes.ADD_SOURCE) },
@@ -481,15 +516,15 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.ABOUT) {
+            screen(Routes.ABOUT) {
                 AboutScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.EPG_SETTINGS) {
+            screen(Routes.EPG_SETTINGS) {
                 EpgSettingsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.APP_SETTINGS) {
+            screen(Routes.APP_SETTINGS) {
                 AppSettingsScreen(onBack = { navController.popBackStack() })
             }
 
@@ -501,7 +536,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.SERIES_DETAIL) { entry ->
+            screen(Routes.SERIES_DETAIL) { entry ->
                 val seriesId = entry.arguments?.getString("seriesId")?.toLongOrNull() ?: return@composable
                 SeriesDetailScreen(
                     seriesId = seriesId,
@@ -516,7 +551,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.MOVIE_DETAIL) { entry ->
+            screen(Routes.MOVIE_DETAIL) { entry ->
                 val movieId = entry.arguments?.getString("movieId")?.toLongOrNull() ?: return@composable
                 MovieDetailScreen(
                     movieId = movieId,
@@ -536,7 +571,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 )
             }
 
-            composable(Routes.PERSON) { entry ->
+            screen(Routes.PERSON) { entry ->
                 val name = entry.arguments?.getString("name")
                     ?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()
                 PersonScreen(
@@ -592,7 +627,7 @@ private fun RecordingSwitchBanner() {
         }
     }
 
-    Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().padding(LocalUiMargin.current).padding(20.dp), contentAlignment = Alignment.TopCenter) {
         Row(
             Modifier
                 .clip(RoundedCornerShape(14.dp))
@@ -640,8 +675,14 @@ fun isRunningOnTelevision(context: Context): Boolean {
     val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
     if (uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) return true
     val packageManager = context.packageManager
-    return packageManager.hasSystemFeature("android.software.leanback") ||
+    if (packageManager.hasSystemFeature("android.software.leanback") ||
         packageManager.hasSystemFeature("android.hardware.type.television")
+    ) {
+        return true
+    }
+    // Many cheap boxes declare neither. No touchscreen (and not a PC) means a screen across the room.
+    return !packageManager.hasSystemFeature("android.hardware.touchscreen") &&
+        !packageManager.hasSystemFeature("android.hardware.type.pc")
 }
 
 /**

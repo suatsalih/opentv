@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.12.8
+
+- **TVs: the picture fits the screen.** Every TV size and resolution now draws the same layout,
+  menus stay clear of the edges, and the cursor outline no longer spills past what it marks.
+- **Screen fit setting** (Settings → Display) for TVs that crop more or less than usual.
+- Poster grids are evenly spaced.
 
 - **Exit really closes the app.** Choosing Exit, or swiping OpenTV away, now ends it completely.
   A recording in progress carries on.

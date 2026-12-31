@@ -358,6 +358,7 @@ private fun MovieCategoryGrid(movies: List<Movie>, viewModel: VodViewModel, onOp
                 }
             PosterCard(
                 title = group.primary.displayTitle,
+                modifier = Modifier.fillMaxWidth(),
                 posterUrl = group.primary.posterUrl,
                 subtitle = group.primary.year?.toString(),
                 rating = group.primary.rating,
@@ -382,6 +383,7 @@ private fun SeriesCategoryGrid(series: List<Series>, onOpenSeries: (Series) -> U
         gridItems(series, key = { it.id }) { item ->
             PosterCard(
                 title = item.displayTitle,
+                modifier = Modifier.fillMaxWidth(),
                 posterUrl = item.posterUrl,
                 subtitle = item.year?.toString(),
                 rating = item.rating,
@@ -427,6 +429,7 @@ internal fun SeriesPosterRow(title: String, series: List<Series>, onOpenSeries: 
             items(series, key = { it.id }) { item ->
                 PosterCard(
                     title = item.displayTitle,
+                    modifier = Modifier.fillMaxWidth(),
                     posterUrl = item.posterUrl,
                     subtitle = item.year?.toString(),
                     rating = item.rating,

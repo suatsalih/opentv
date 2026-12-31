@@ -450,4 +450,7 @@
     <string name="premium_settings_free">باز کردن ارائه‌دهندگان بیشتر، برنامه‌های گذشته، ضبط، فیلم و سریال</string>
     <string name="premium_settings_owned">باز شده — سپاسگزاریم</string>
     <string name="premium_about_body">پخش زنده و راهنما رایگان‌اند. Premium بقیه را با یک بار پرداخت باز می‌کند — بدون اشتراک — و هزینهٔ زمانی را که صرف قابلیت‌های جدید، رفع اشکال و پشتیبانی می‌شود می‌پردازد.</string>
+    <string name="settings_screen_fit">تنظیم صفحه</string>
+    <string name="settings_screen_fit_note">اگر تلویزیون لبه‌ها را می‌برد، عدد بزرگ‌تری انتخاب کنید تا همه چیز دیده شود.</string>
+    <string name="settings_screen_fit_auto">خودکار</string>
 </resources>

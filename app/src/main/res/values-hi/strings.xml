@@ -450,4 +450,7 @@
     <string name="premium_settings_free">प्रदाता, कैच-अप, रिकॉर्डिंग, फ़िल्में और सीरीज़ अनलॉक करें</string>
     <string name="premium_settings_owned">अनलॉक — धन्यवाद</string>
     <string name="premium_about_body">लाइव टीवी और गाइड मुफ़्त हैं। Premium बाकी सब एक भुगतान में अनलॉक करता है — कोई सब्सक्रिप्शन नहीं — और नई सुविधाओं, सुधारों और सहायता पर लगने वाले समय का खर्च उठाता है।</string>
+    <string name="settings_screen_fit">स्क्रीन फ़िट</string>
+    <string name="settings_screen_fit_note">अगर आपका टीवी किनारे काटता है, तो सब कुछ दिखने तक बड़ी संख्या चुनें।</string>
+    <string name="settings_screen_fit_auto">अपने-आप</string>
 </resources>

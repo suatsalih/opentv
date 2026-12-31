@@ -450,4 +450,7 @@
     <string name="premium_settings_free">Deblochează furnizori, reluări, înregistrare, filme și seriale</string>
     <string name="premium_settings_owned">Deblocat — mulțumim</string>
     <string name="premium_about_body">TV-ul în direct și ghidul sunt gratuite. Premium deblochează restul cu o singură plată — fără abonament — și acoperă timpul dedicat funcțiilor noi, remedierilor și asistenței.</string>
+    <string name="settings_screen_fit">Potrivire pe ecran</string>
+    <string name="settings_screen_fit_note">Dacă televizorul taie marginile, alege un număr mai mare până se vede totul.</string>
+    <string name="settings_screen_fit_auto">Automat</string>
 </resources>
