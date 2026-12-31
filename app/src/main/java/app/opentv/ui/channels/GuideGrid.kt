@@ -333,7 +333,6 @@ private fun TimeHeader(
         FitText(
             title,
             passes = GRID_SCROLL_PASSES,
-            fit = focused,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
