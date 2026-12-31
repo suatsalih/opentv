@@ -9,6 +9,36 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew testGithubDebugUnitTest lintGithubDebug assembleGithubRelease --stacktrace
+      - run: chmod +x gradlew && ./gradlew testGithubDebugUnitTest lintGithubDebug assembleGithubRelease assembleGithubDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: {name: apk, path: 'app/build/outputs/apk/github/release/*.apk', retention-days: 1}
+      - uses: actions/upload-artifact@v4
+        with: {name: debug-apk, path: 'app/build/outputs/apk/github/debug/*.apk', retention-days: 1}
+  screens:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {kind: tv, target: android-tv, arch: x86, profile: tv_1080p}
+          - {kind: phone, target: default, arch: x86_64, profile: pixel_6}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: debug-apk, path: apk}
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python3 .github/tmp/shots.py ${{ matrix.kind }} "$(ls apk/*.apk | grep -E 'universal|x86_64|debug' | head -1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'shots-${{ matrix.kind }}', path: shots, retention-days: 1}
