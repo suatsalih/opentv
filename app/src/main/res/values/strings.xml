@@ -501,4 +501,7 @@
     <string name="premium_settings_free">Unlock providers, catch-up, recording, movies &amp; series</string>
     <string name="premium_settings_owned">Unlocked — thank you</string>
     <string name="premium_about_body">Live TV and the guide are free. Premium unlocks the rest with one payment — no subscription — and pays for the time that goes into new features, fixes and support.</string>
+    <string name="settings_screen_fit">Screen fit</string>
+    <string name="settings_screen_fit_note">If your TV cuts off the edges, pick a larger number until everything is visible.</string>
+    <string name="settings_screen_fit_auto">Automatic</string>
 </resources>

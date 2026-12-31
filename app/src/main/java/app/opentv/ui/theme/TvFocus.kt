@@ -5,6 +5,8 @@
  */
 package app.opentv.ui.theme
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
@@ -68,10 +70,17 @@ internal class TvFocusIndication(private val color: Color) : IndicationNodeFacto
         override fun ContentDrawScope.draw() {
             drawContent()
             if (!focused) return
-            val radius = CornerRadius(14.dp.toPx())
+            val radius = CornerRadius(24.dp.toPx())
             val stroke = 3.dp.toPx()
             drawRoundRect(color.copy(alpha = 0.22f), cornerRadius = radius)
-            drawRoundRect(color, cornerRadius = radius, style = Stroke(stroke))
+            // A stroke is centred on its path, so pull it in by half its width or it spills over.
+            drawRoundRect(
+                color,
+                topLeft = Offset(stroke / 2, stroke / 2),
+                size = Size(size.width - stroke, size.height - stroke),
+                cornerRadius = radius,
+                style = Stroke(stroke),
+            )
         }
     }
 }

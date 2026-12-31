@@ -102,7 +102,7 @@ object VodTitleCleaner {
      * unchanged. Never returns blank: if cleaning would empty the string, the trimmed original wins.
      */
     fun clean(raw: String): String {
-        val folded = ChannelNameNormalizer.foldSuperscripts(raw).trim()
+        val folded = ChannelNameNormalizer.foldSuperscripts(ChannelNameNormalizer.decodeEntities(raw)).trim()
         if (folded.isEmpty()) return raw.trim()
 
         val deprefixed = stripLeadingPrefix(folded)

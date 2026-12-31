@@ -91,6 +91,7 @@ fun PersonScreen(
                         gridItems(list, key = { it.gridKey() }) { item ->
                             when (item) {
                                 is PersonTitle.MovieItem -> PosterCard(
+                                    modifier = Modifier.fillMaxWidth(),
                                     title = item.movie.displayTitle,
                                     posterUrl = item.movie.posterUrl,
                                     subtitle = item.movie.year?.toString(),
@@ -98,6 +99,7 @@ fun PersonScreen(
                                     onClick = { onOpenMovie(item.movie) },
                                 )
                                 is PersonTitle.SeriesItem -> PosterCard(
+                                    modifier = Modifier.fillMaxWidth(),
                                     title = item.series.displayTitle,
                                     posterUrl = item.series.posterUrl,
                                     subtitle = item.series.year?.toString(),

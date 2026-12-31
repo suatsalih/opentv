@@ -450,4 +450,7 @@
     <string name="premium_settings_free">Отключете доставчици, пропуснати предавания, запис, филми и сериали</string>
     <string name="premium_settings_owned">Отключено — благодарим</string>
     <string name="premium_about_body">Телевизията на живо и програмата са безплатни. Premium отключва останалото с едно плащане — без абонамент — и покрива времето за нови функции, поправки и поддръжка.</string>
+    <string name="settings_screen_fit">Напасване към екрана</string>
+    <string name="settings_screen_fit_note">Ако телевизорът отрязва краищата, изберете по-голямо число, докато всичко се вижда.</string>
+    <string name="settings_screen_fit_auto">Автоматично</string>
 </resources>

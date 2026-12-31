@@ -450,4 +450,7 @@
     <string name="premium_settings_free">Відкрийте провайдерів, перегляд у записі, запис, фільми та серіали</string>
     <string name="premium_settings_owned">Відкрито — дякуємо</string>
     <string name="premium_about_body">Пряма трансляція й телегід безкоштовні. Premium відкриває решту одним платежем — без підписки — і оплачує час, що йде на нові функції, виправлення та підтримку.</string>
+    <string name="settings_screen_fit">Припасування до екрана</string>
+    <string name="settings_screen_fit_note">Якщо телевізор обрізає краї, виберіть більше число, доки все не буде видно.</string>
+    <string name="settings_screen_fit_auto">Автоматично</string>
 </resources>

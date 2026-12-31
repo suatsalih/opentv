@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.settings
 
+import app.opentv.core.ScreenFit
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,7 @@ fun AppSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { AppSettings.get(context) }
     val themeMode by settings.themeMode.collectAsState()
+    val screenFit by settings.screenFit.collectAsState()
     val channelLayout by settings.channelLayout.collectAsState()
     val previewVideo by settings.guidePreviewVideo.collectAsState()
     val previewSound by settings.guidePreviewSound.collectAsState()
@@ -108,6 +110,20 @@ fun AppSettingsScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        SettingsSection(stringResource(R.string.settings_screen_fit)) {
+            Text(
+                stringResource(R.string.settings_screen_fit_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            (listOf(ScreenFit.AUTO) + (0..ScreenFit.MAX_PERCENT step 2)).forEach { percent ->
+                val label = if (percent == ScreenFit.AUTO) stringResource(R.string.settings_screen_fit_auto) else "$percent%"
+                ThemeOption(label, screenFit == percent) { settings.setScreenFit(percent) }
+            }
         }
 
         Spacer(Modifier.height(16.dp))

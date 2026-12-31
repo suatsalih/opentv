@@ -129,7 +129,27 @@ object ChannelNameNormalizer {
     /** Whether a single token is a non-resolution stream marker (`RAW`, `HEVC`, `60FPS`, `HDR`…). */
     fun isStreamMarker(token: String): Boolean = token.uppercase() in EXTRA_TOKENS
 
+    private val HTML_ENTITY = Regex("""&(amp|lt|gt|quot|apos|#39);""")
+
+    /** Some providers send names HTML-escaped (`Tom &amp; Jerry`); show the real characters. */
+    fun decodeEntities(text: String): String = HTML_ENTITY.replace(text) { match ->
+        when (match.groupValues[1]) {
+            "amp" -> "&"
+            "lt" -> "<"
+            "gt" -> ">"
+            "quot" -> "\""
+            else -> "'"
+        }
+    }
+
     fun normalize(raw: String): Normalized {
+        val decoded = decodeEntities(raw)
+        if (decoded == raw) return parse(raw)
+        // The join key stays as it was built from the raw name, so favourites and guide matches hold.
+        return parse(decoded).copy(groupKey = parse(raw).groupKey)
+    }
+
+    private fun parse(raw: String): Normalized {
         // Fold superscript decorations (ᴴᴰ → HD) so the token pass can see them.
         var working = foldSuperscripts(raw.trim())
 

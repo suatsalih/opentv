@@ -243,6 +243,15 @@ class AppSettings private constructor(context: Context) {
         get() = prefs.getLong(KEY_LAST_CHANNEL, 0L)
         set(value) { prefs.edit().putLong(KEY_LAST_CHANNEL, value).apply() }
 
+    /** How far to pull the picture in from the edges, in percent per side; [ScreenFit.AUTO] by default. */
+    private val _screenFit = MutableStateFlow(prefs.getInt(KEY_SCREEN_FIT, ScreenFit.AUTO))
+    val screenFit: StateFlow<Int> = _screenFit.asStateFlow()
+
+    fun setScreenFit(percent: Int) {
+        prefs.edit().putInt(KEY_SCREEN_FIT, percent).apply()
+        _screenFit.value = percent
+    }
+
     /**
      * Video scaling in the player, as an [androidx.media3.ui.AspectRatioFrameLayout] RESIZE_MODE_*
      * constant (0 = Fit). Persisted so the choice survives leaving the player, which testers asked
@@ -408,6 +417,7 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_CONTENT_MOVIES = "content_movies"
         private const val KEY_CONTENT_SERIES = "content_series"
         private const val KEY_LAST_CHANNEL = "last_channel_id"
+        private const val KEY_SCREEN_FIT = "screen_fit_percent"
         private const val KEY_RESIZE_MODE = "player_resize_mode"
         private const val KEY_LANGUAGE = "language_tag"
 

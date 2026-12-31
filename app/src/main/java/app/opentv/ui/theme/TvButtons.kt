@@ -35,13 +35,15 @@ import androidx.compose.ui.unit.dp
 /** A solid ring and a slight lift around whatever has the remote's focus. */
 fun Modifier.tvFocusRing(shape: Shape): Modifier = composed {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "focusScale")
+    val lift by animateFloatAsState(if (focused) 1f else 0f, label = "focusScale")
     val ring = MaterialTheme.colorScheme.onSurface
     this
         .onFocusChanged { focused = it.hasFocus }
         .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
+            // 6% for a small button, but never more than 4 dp a side for a wide one.
+            val grow = if (size.width > 0f) minOf(0.06f, 8.dp.toPx() / size.width) else 0f
+            scaleX = 1f + grow * lift
+            scaleY = 1f + grow * lift
         }
         .then(if (focused) Modifier.border(3.dp, ring, shape) else Modifier)
 }

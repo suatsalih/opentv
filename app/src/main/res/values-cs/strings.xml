@@ -450,4 +450,7 @@
     <string name="premium_settings_free">Odemkněte další poskytovatele, zpětné sledování, nahrávání, filmy a seriály</string>
     <string name="premium_settings_owned">Odemčeno — děkujeme</string>
     <string name="premium_about_body">Živé vysílání a průvodce jsou zdarma. Premium odemkne zbytek jednou platbou — bez předplatného — a pokryje čas věnovaný novým funkcím, opravám a podpoře.</string>
+    <string name="settings_screen_fit">Přizpůsobení obrazovce</string>
+    <string name="settings_screen_fit_note">Pokud televize ořezává okraje, zvolte vyšší číslo, dokud nebude vše vidět.</string>
+    <string name="settings_screen_fit_auto">Automaticky</string>
 </resources>

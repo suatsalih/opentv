@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.vod
 
+import app.opentv.data.parser.ChannelNameNormalizer
 import app.opentv.ui.theme.FitText
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
@@ -117,7 +118,7 @@ fun MoviesScreen(
             )
         }
         CategoryChips(
-            entries = categories.map { it.id to it.name },
+            entries = categories.map { it.id to ChannelNameNormalizer.decodeEntities(it.name) },
             selected = browseCategory,
             onSelectHome = { browseCategory = null },
             onSelectCategory = { id -> browseCategory = id; viewModel.selectMovieCategory(id) },
@@ -211,7 +212,7 @@ fun SeriesScreen(
             )
         }
         CategoryChips(
-            entries = categories.map { it.id to it.name },
+            entries = categories.map { it.id to ChannelNameNormalizer.decodeEntities(it.name) },
             selected = browseCategory,
             onSelectHome = { browseCategory = null },
             onSelectCategory = { id -> browseCategory = id; viewModel.selectSeriesCategory(id) },
@@ -358,6 +359,7 @@ private fun MovieCategoryGrid(movies: List<Movie>, viewModel: VodViewModel, onOp
                 }
             PosterCard(
                 title = group.primary.displayTitle,
+                modifier = Modifier.fillMaxWidth(),
                 posterUrl = group.primary.posterUrl,
                 subtitle = group.primary.year?.toString(),
                 rating = group.primary.rating,
@@ -382,6 +384,7 @@ private fun SeriesCategoryGrid(series: List<Series>, onOpenSeries: (Series) -> U
         gridItems(series, key = { it.id }) { item ->
             PosterCard(
                 title = item.displayTitle,
+                modifier = Modifier.fillMaxWidth(),
                 posterUrl = item.posterUrl,
                 subtitle = item.year?.toString(),
                 rating = item.rating,
@@ -427,6 +430,7 @@ internal fun SeriesPosterRow(title: String, series: List<Series>, onOpenSeries: 
             items(series, key = { it.id }) { item ->
                 PosterCard(
                     title = item.displayTitle,
+                    modifier = Modifier.fillMaxWidth(),
                     posterUrl = item.posterUrl,
                     subtitle = item.year?.toString(),
                     rating = item.rating,

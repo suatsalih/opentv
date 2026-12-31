@@ -5,6 +5,9 @@
  */
 package app.opentv.ui.player
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateStartPadding
+import app.opentv.core.LocalUiMargin
 import app.opentv.ui.theme.FitText
 import android.os.SystemClock
 import android.view.ViewGroup
@@ -632,6 +635,7 @@ fun PlayerScreen(
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
+                    .padding(LocalUiMargin.current)
                     .padding(32.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.Black.copy(alpha = 0.82f))
@@ -696,6 +700,7 @@ fun PlayerScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                        .padding(LocalUiMargin.current)
                         .padding(24.dp)
                         .clip(RoundedCornerShape(50))
                         .background(BarColor)
@@ -724,6 +729,7 @@ fun PlayerScreen(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
+                    .padding(LocalUiMargin.current)
                     .padding(horizontal = 20.dp, vertical = 16.dp)
                     .widthIn(max = 920.dp)
                     .fillMaxWidth()
@@ -857,8 +863,14 @@ fun PlayerScreen(
             Column(
                 Modifier
                     .fillMaxHeight()
-                    .width(380.dp)
+                    .width(380.dp + LocalUiMargin.current.calculateStartPadding(LocalLayoutDirection.current))
                     .background(Color.Black.copy(alpha = 0.72f))
+                    // The panel's shade reaches the edge; its contents don't.
+                    .padding(
+                        start = LocalUiMargin.current.calculateStartPadding(LocalLayoutDirection.current),
+                        top = LocalUiMargin.current.calculateTopPadding(),
+                        bottom = LocalUiMargin.current.calculateBottomPadding(),
+                    )
                     .padding(vertical = 16.dp),
             ) {
                 Text(

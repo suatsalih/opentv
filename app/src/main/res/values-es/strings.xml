@@ -450,4 +450,7 @@
     <string name="premium_settings_free">Desbloquea proveedores, TV a la carta, grabación, películas y series</string>
     <string name="premium_settings_owned">Desbloqueado — gracias</string>
     <string name="premium_about_body">La TV en directo y la guía son gratis. Premium desbloquea el resto con un solo pago — sin suscripción — y paga el tiempo dedicado a nuevas funciones, correcciones y soporte.</string>
+    <string name="settings_screen_fit">Ajuste de pantalla</string>
+    <string name="settings_screen_fit_note">Si el televisor recorta los bordes, elige un número mayor hasta que se vea todo.</string>
+    <string name="settings_screen_fit_auto">Automático</string>
 </resources>

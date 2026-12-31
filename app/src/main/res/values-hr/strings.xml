@@ -450,4 +450,7 @@
     <string name="premium_settings_free">Otključajte pružatelje, propušteno, snimanje, filmove i serije</string>
     <string name="premium_settings_owned">Otključano — hvala</string>
     <string name="premium_about_body">TV uživo i vodič su besplatni. Premium otključava ostalo jednom uplatom — bez pretplate — i pokriva vrijeme uloženo u nove značajke, popravke i podršku.</string>
+    <string name="settings_screen_fit">Prilagodba zaslonu</string>
+    <string name="settings_screen_fit_note">Ako televizor reže rubove, odaberite veći broj dok sve ne bude vidljivo.</string>
+    <string name="settings_screen_fit_auto">Automatski</string>
 </resources>

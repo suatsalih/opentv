@@ -450,4 +450,7 @@
     <string name="premium_settings_free">Lås flere udbydere, catch-up, optagelse, film og serier op</string>
     <string name="premium_settings_owned">Låst op — tak</string>
     <string name="premium_about_body">Live-tv og guiden er gratis. Premium låser resten op med én betaling — intet abonnement — og betaler for tiden til nye funktioner, rettelser og support.</string>
+    <string name="settings_screen_fit">Skærmtilpasning</string>
+    <string name="settings_screen_fit_note">Hvis dit tv skærer kanterne af, så vælg et højere tal, indtil alt kan ses.</string>
+    <string name="settings_screen_fit_auto">Automatisk</string>
 </resources>
