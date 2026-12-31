@@ -5,6 +5,9 @@
  */
 package app.opentv.player
 
+import java.util.concurrent.atomic.AtomicInteger
+import androidx.media3.session.MediaSession
+import androidx.media3.common.MediaMetadata
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -524,7 +527,10 @@ class PlayerController(
             ensureActive()
             // No live target offset is forced: the playlist's own (normally three segments back)
             // leaves far more slack against stalls than a fixed short one.
-            val mediaItem = MediaItem.fromUri(url)
+            val mediaItem = MediaItem.Builder()
+                .setUri(url)
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(request.title).build())
+                .build()
 
             reachedReady = false
             lastHttpStatus = null
@@ -627,7 +633,16 @@ class PlayerController(
         _state.value = State.Idle
     }
 
+    /**
+     * Tells Android what is playing, so headset and media buttons, voice "pause" and the system's
+     * now-playing controls reach the player. The muted guide preview stays out of it.
+     */
+    private val mediaSession: MediaSession? =
+        if (preview) null
+        else MediaSession.Builder(context, player).setId("opentv-${sessionIds.incrementAndGet()}").build()
+
     fun release() {
+        mediaSession?.release()
         noVideoJob?.cancel()
         switchJob?.cancel()
         restartJob?.cancel()
@@ -637,6 +652,9 @@ class PlayerController(
     }
 
     private companion object {
+        /** Two players can briefly coexist while screens change; each session needs its own id. */
+        val sessionIds = AtomicInteger()
+
         const val DEFAULT_USER_AGENT = "OpenTV/0.1 (Android)"
 
         /** ExoPlayer's "do not retry" sentinel. */

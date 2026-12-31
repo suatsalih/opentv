@@ -103,6 +103,7 @@ if kind == 'phone':
 # player and its button bar
 tap('Live TV', wait=4)
 tap('BBC One HD'); tap('BBC One HD', wait=12); shot('player')
+open('shots/%s-session.txt' % kind, 'wb').write(sh('shell', 'dumpsys', 'media_session'))
 key('DPAD_CENTER', wait=2); shot('player-controls')
 key('DPAD_RIGHT', 'DPAD_RIGHT'); shot('player-cursor')
 open('shots/%s-log.txt' % kind, 'wb').write(sh('logcat', '-d', '-s', 'AndroidRuntime:E'))

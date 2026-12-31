@@ -91,11 +91,6 @@
             </intent-filter>
         </activity>
 
-        <service
-            android:name="androidx.media3.session.MediaSessionService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
-
         <!--
           Keeps a recording running when the user leaves the player or the screen sleeps.
           Typed mediaPlayback (not dataSync) so long captures aren't cut off by Android 14's
