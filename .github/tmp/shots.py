@@ -23,7 +23,18 @@ for i, n in enumerate(names, 1):
         xml.append(f'<programme start="{a:%Y%m%d%H%M%S} +0000" stop="{b:%Y%m%d%H%M%S} +0000" channel="c{i}"><title>The Very Long Programme Title Number {k+3}</title></programme>')
 open('www/p.m3u', 'w').write('\n'.join(m3u))
 open('www/epg.xml', 'w').write('\n'.join(xml) + '</tv>')
-h = functools.partial(http.server.SimpleHTTPRequestHandler, directory='www')
+class Logged(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *a):
+        with open('hits.txt', 'a') as f:
+            f.write((fmt % a) + '\n')
+    def copyfile(self, source, outputfile):
+        # Paced like a real channel, so a reconnect would show up as a new request.
+        if not self.path.startswith('/c.ts'):
+            return super().copyfile(source, outputfile)
+        while chunk := source.read(32768):
+            outputfile.write(chunk); time.sleep(0.05)
+open('hits.txt', 'w').close()
+h = functools.partial(Logged, directory='www')
 srv = http.server.ThreadingHTTPServer(('0.0.0.0', 8000), h)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
@@ -101,6 +112,8 @@ def settings_tour(tag):
 
 def player(tag):
     stay(); tap('Live TV', wait=4); stay()
+    hits = lambda: open('hits.txt').read().count('GET /c.ts')
+    time.sleep(8); before = hits()
     if not tap('Watch', wait=10):
         tap('101 \u00b7 BBC One', wait=10)
     shot(tag + '-player')
@@ -108,7 +121,9 @@ def player(tag):
     key('DPAD_CENTER', wait=1); shot(tag + '-controls')
     key('DPAD_RIGHT', 'DPAD_RIGHT', wait=0.5); shot(tag + '-controls-cursor')
     key('BACK', wait=2); key('DPAD_LEFT', wait=2); shot(tag + '-channel-list')
-    key('BACK', 'BACK', wait=2); stay()
+    open(f'shots/{kind}-{tag}-connections.txt', 'w').write(f'preview={before} fullscreen={hits()} ')
+    key('BACK', 'BACK', wait=2); stay(); time.sleep(6); shot(tag + '-back-to-guide')
+    open(f'shots/{kind}-{tag}-connections.txt', 'a').write(f'back={hits()}')
 
 def search(tag):
     stay()

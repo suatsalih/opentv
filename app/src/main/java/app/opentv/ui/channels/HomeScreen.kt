@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.channels
 
+import app.opentv.player.LivePlayback
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -221,19 +222,18 @@ fun HomeScreen(
     }
 
     // ---- Live preview player -----------------------------------------------------------------
-    // One muted player, reused. It only ever decodes while the guide is the foreground screen,
-    // and is stopped before any hand-off to full-screen, so the box never runs two decoders at
+    // One muted player, shared with full screen so the picture carries straight across. It only ever decodes while the guide is the foreground screen,
+    // and full screen takes over this same player, so the box never runs two decoders at
     // once — the thing that used to lock up cheap sticks.
-    val previewScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val previewController = remember {
-        PlayerController(context, previewScope, graph.streamingHttpClient, subtitlesEnabled = false, preview = true)
-            .also { it.player.volume = 0f }
+        LivePlayback.acquire(context).also {
+            it.browsing = true
+            it.player.volume = 0f
+            it.setSubtitlesEnabled(false)
+        }
     }
     DisposableEffect(Unit) {
-        onDispose {
-            previewController.release()
-            previewScope.cancel()
-        }
+        onDispose { LivePlayback.release() }
     }
 
     // Watching a live channel while a recording runs opens a second stream on the same line — which
@@ -244,7 +244,7 @@ fun HomeScreen(
         PlaybackQueue.items = rows.map {
             PlaybackQueue.Item(it.primary.id, it.primary.shownName, it.primary.logoUrl, it.primary.number)
         }
-        previewController.stop()
+        LivePlayback.handingOver = true
         onPlayChannel(channel)
     }
     fun requestLive(channel: Channel) {
@@ -259,7 +259,7 @@ fun HomeScreen(
                 Lifecycle.Event.ON_RESUME -> screenResumed = true
                 Lifecycle.Event.ON_PAUSE -> {
                     screenResumed = false
-                    previewController.stop()
+                    if (!LivePlayback.handingOver) previewController.stop()
                 }
                 else -> Unit
             }
@@ -295,10 +295,15 @@ fun HomeScreen(
     var tunedGroup by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
     LaunchedEffect(highlightedRow?.key, previewEnabled, screenResumed, recordingActive) {
         val row = highlightedRow
+        // Mid hand-over (or the guide still loading after one) the stream is left alone.
+        if (LivePlayback.handingOver && previewEnabled && !recordingActive && (!screenResumed || row == null)) {
+            return@LaunchedEffect
+        }
         if (!previewEnabled || !screenResumed || recordingActive || row == null) {
             previewController.stop()
             return@LaunchedEffect
         }
+        LivePlayback.handingOver = false
         val channel = row.primary
         // The sources are already in memory; only ask the database before they've arrived.
         val source = sources.firstOrNull { it.id == channel.sourceId }

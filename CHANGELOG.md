@@ -6,6 +6,7 @@
   highlighted row shrinks or scrolls long text.
 - Screen fit is always automatic; the setting is gone.
 - Headset and media buttons, voice "pause" and now-playing controls work during playback.
+- Switching between the preview and full screen carries on without repeating a few seconds.
 - The Settings cog stays on screen when a phone is held sideways.
 - The cursor no longer cuts into text or draws two outlines, and the player buttons fit one line.
 

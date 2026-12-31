@@ -5,6 +5,7 @@
  */
 package app.opentv.ui.player
 
+import app.opentv.player.LivePlayback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.calculateStartPadding
 import app.opentv.core.LocalUiMargin
@@ -166,13 +167,14 @@ fun PlayerScreen(
     val settings = remember { graph.settings }
     val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val subtitlesDefault by settings.subtitlesEnabled.collectAsState()
+    // The same player the guide preview uses, so going full screen doesn't reconnect.
     val controller = remember {
-        PlayerController(
-            context, scope, graph.streamingHttpClient,
-            subtitlesEnabled = settings.subtitlesEnabled.value,
-            // Opt-in shallow DVR so the transport's pause/rewind actually holds on a live stream.
-            dvr = settings.livePauseEnabled.value,
-        )
+        LivePlayback.acquire(context).also {
+            LivePlayback.handingOver = false
+            it.browsing = false
+            it.player.volume = 1f
+            it.setSubtitlesEnabled(settings.subtitlesEnabled.value)
+        }
     }
     val state by controller.state.collectAsState()
     val tracks by controller.tracks.collectAsState()
@@ -203,7 +205,7 @@ fun PlayerScreen(
         onDispose {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             view.keepScreenOn = false
-            controller.release()
+            LivePlayback.release()
             scope.cancel()
         }
     }
@@ -516,7 +518,8 @@ fun PlayerScreen(
         val turnedUpright = wasUpright == false && now
         wasUpright = now
         if (turnedUpright) {
-            controller.stop()
+            tuneJob?.cancel()
+            LivePlayback.handingOver = true
             onBack()
         }
     }
@@ -527,7 +530,8 @@ fun PlayerScreen(
             panel != Panel.NONE -> panel = Panel.NONE
             controlsVisible -> controlsVisible = false
             else -> {
-                controller.stop()
+                tuneJob?.cancel()
+                LivePlayback.handingOver = true
                 onBack()
             }
         }

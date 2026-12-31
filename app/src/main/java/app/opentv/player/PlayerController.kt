@@ -67,6 +67,8 @@ class PlayerController(
      * the deep buffer that rides out a twitchy IPTV source.
      */
     private val preview: Boolean = false,
+    /** Shows the first frame as soon as the preview would, keeping the full buffer behind it. */
+    private val quickStart: Boolean = false,
     /**
      * Turns the live player into a shallow DVR: a retained back-buffer so the viewer can pause and
      * rewind live TV within the last few minutes. Off by default because holding minutes of video
@@ -94,7 +96,14 @@ class PlayerController(
 ) {
 
     /** Channel-surf debounce for this controller — longer for the preview so browsing is calm. */
-    private val switchDebounceMillis = if (preview) PREVIEW_SWITCH_DEBOUNCE_MILLIS else SWITCH_DEBOUNCE_MILLIS
+    private val switchDebounceMillis: Long
+        get() = if (preview || browsing) PREVIEW_SWITCH_DEBOUNCE_MILLIS else SWITCH_DEBOUNCE_MILLIS
+
+    /** True while the guide preview is using this player, for the calmer channel-surf debounce. */
+    var browsing = false
+
+    /** The live address the player is actually loaded with. */
+    private var loadedUrl: String? = null
 
     sealed interface State {
         data object Idle : State
@@ -251,7 +260,7 @@ class PlayerController(
                         else -> BUFFER_MILLIS
                     },
                     when {
-                        preview -> PREVIEW_BUFFER_FOR_PLAYBACK_MILLIS
+                        preview || quickStart -> PREVIEW_BUFFER_FOR_PLAYBACK_MILLIS
                         liveRecording -> LIVE_REC_BUFFER_FOR_PLAYBACK_MILLIS
                         else -> BUFFER_FOR_PLAYBACK_MILLIS
                     },
@@ -496,6 +505,15 @@ class PlayerController(
      * that rapid presses collapse into a single tune. Pass false for a deliberate selection.
      */
     fun play(request: Request, debounce: Boolean = true, playWhenReady: Boolean = true) {
+        // Already on this live stream (the preview going full screen, or coming back): carry on.
+        if (request.isLive && request.url == loadedUrl && request.url == current?.url &&
+            player.playerError == null &&
+            (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
+        ) {
+            current = request
+            player.playWhenReady = playWhenReady
+            return
+        }
         restartJob?.cancel()
         stableJob?.cancel()
         consecutiveFailures = 0
@@ -540,6 +558,7 @@ class PlayerController(
                 stop()
                 clearMediaItems()
                 setMediaItem(mediaItem)
+                loadedUrl = request.url
                 if (!request.isLive && request.startPositionMillis > 0) {
                     seekTo(request.startPositionMillis)
                 }
@@ -614,6 +633,7 @@ class PlayerController(
      * Pending retries are cancelled too, or one would reopen the stream in the background.
      */
     fun suspendStream() {
+        loadedUrl = null
         restartJob?.cancel()
         stableJob?.cancel()
         watchdogJob?.cancel()
@@ -622,6 +642,7 @@ class PlayerController(
     }
 
     fun stop() {
+        loadedUrl = null
         noVideoJob?.cancel()
         switchJob?.cancel()
         restartJob?.cancel()
