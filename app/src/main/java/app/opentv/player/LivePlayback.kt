@@ -34,6 +34,12 @@ object LivePlayback {
     private var fullScreenOwner by mutableStateOf<Any?>(null)
     val fullScreen: Boolean get() = fullScreenOwner != null
 
+    /**
+     * Holds the picture between the guide asking for full screen and that screen appearing. The
+     * guide is paused in that gap and would otherwise stop the stream, forcing a reconnect.
+     */
+    val pendingFullScreen = Any()
+
     fun claim(owner: Any) {
         fullScreenOwner = owner
     }

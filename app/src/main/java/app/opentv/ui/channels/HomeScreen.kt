@@ -240,6 +240,7 @@ fun HomeScreen(
         PlaybackQueue.items = rows.map {
             PlaybackQueue.Item(it.primary.id, it.primary.shownName, it.primary.logoUrl, it.primary.number)
         }
+        LivePlayback.claim(LivePlayback.pendingFullScreen)
         onPlayChannel(channel)
     }
     fun requestLive(channel: Channel) {
@@ -254,7 +255,11 @@ fun HomeScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> screenResumed = true
+                Lifecycle.Event.ON_RESUME -> {
+                    // Back in front: full screen never appeared, or has gone.
+                    LivePlayback.handBack(LivePlayback.pendingFullScreen)
+                    screenResumed = true
+                }
                 Lifecycle.Event.ON_PAUSE -> {
                     screenResumed = false
                     if (!LivePlayback.fullScreen) previewController.stop()
