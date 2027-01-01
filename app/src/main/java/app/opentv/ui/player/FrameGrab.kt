@@ -12,8 +12,10 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
 import android.view.TextureView
+import androidx.annotation.OptIn
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -23,6 +25,7 @@ private const val GRAB_WIDTH = 960
 private const val GRAB_TIMEOUT_MILLIS = 150L
 
 /** A copy of the picture now on screen, or null if it can't be had quickly. */
+@OptIn(UnstableApi::class)
 suspend fun grabFrame(view: PlayerView?): ImageBitmap? {
     val size = view?.player?.videoSize ?: return null
     if (size.width <= 0 || size.height <= 0) return null
