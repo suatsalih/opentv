@@ -166,6 +166,7 @@ shot('after-rotate')
 rotate(1); stay(); tap('Watch', wait=10)
 film('back', lambda: (key('BACK', wait=0.5), key('BACK', wait=0.1)))
 shot('after-back')
+sys.exit()
 
 rotate(0)
 out = open('shots/closing.txt', 'w')
