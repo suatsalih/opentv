@@ -32,7 +32,7 @@ class Logged(http.server.SimpleHTTPRequestHandler):
         if not self.path.startswith('/c.ts'):
             return super().copyfile(source, outputfile)
         while chunk := source.read(32768):
-            outputfile.write(chunk); time.sleep(0.05)
+            outputfile.write(chunk); time.sleep(32768 / (os.path.getsize('www/c.ts') / 900 * 1.6))
 open('hits.txt', 'w').close()
 h = functools.partial(Logged, directory='www')
 srv = http.server.ThreadingHTTPServer(('0.0.0.0', 8000), h)
@@ -122,7 +122,11 @@ def player(tag):
     key('DPAD_RIGHT', 'DPAD_RIGHT', wait=0.5); shot(tag + '-controls-cursor')
     key('BACK', wait=2); key('DPAD_LEFT', wait=2); shot(tag + '-channel-list')
     open(f'shots/{kind}-{tag}-connections.txt', 'w').write(f'preview={before} fullscreen={hits()} ')
-    key('BACK', 'BACK', wait=2); stay(); time.sleep(6); shot(tag + '-back-to-guide')
+    for _ in range(5):
+        if any(n.get('content-desc') == 'Settings' or n.get('text') in ('Watch', 'Stay') for n in nodes()):
+            break
+        key('BACK', wait=2)
+    stay(); time.sleep(6); shot(tag + '-back-to-guide')
     open(f'shots/{kind}-{tag}-connections.txt', 'a').write(f'back={hits()}')
 
 def search(tag):
