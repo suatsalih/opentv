@@ -27,12 +27,24 @@ class Logged(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *a):
         with open('hits.txt', 'a') as f:
             f.write((fmt % a) + '\n')
-    def copyfile(self, source, outputfile):
-        # Paced like a real channel, so a reconnect would show up as a new request.
+    def do_GET(self):
         if not self.path.startswith('/c.ts'):
-            return super().copyfile(source, outputfile)
-        while chunk := source.read(32768):
-            outputfile.write(chunk); time.sleep(32768 / (os.path.getsize('www/c.ts') / 900 * 1.6))
+            return super().do_GET()
+        # Like a real live channel: no length, no seeking, a short head start then just over real time.
+        self.send_response(200)
+        self.send_header('Content-Type', 'video/mp2t')
+        self.end_headers()
+        rate = os.path.getsize('www/c.ts') / 900
+        sent, began = 0, time.time()
+        try:
+            with open('www/c.ts', 'rb') as f:
+                while chunk := f.read(16384):
+                    self.wfile.write(chunk); sent += len(chunk)
+                    ahead = sent - rate * (6 + 1.15 * (time.time() - began))
+                    if ahead > 0:
+                        time.sleep(ahead / rate)
+        except OSError:
+            pass
 open('hits.txt', 'w').close()
 h = functools.partial(Logged, directory='www')
 srv = http.server.ThreadingHTTPServer(('0.0.0.0', 8000), h)
@@ -106,8 +118,11 @@ def settings_tour(tag):
             key('PAGE_DOWN', 'PAGE_DOWN'); tap(title)
         shot(f'{tag}-s{i}')
         key(*['DPAD_DOWN'] * 3, wait=0.5); shot(f'{tag}-s{i}-cursor')
-        key(*['DPAD_DOWN'] * 5, wait=0.3); shot(f'{tag}-s{i}-lower')
+        key('DPAD_DOWN', 'DPAD_DOWN', wait=0.3); shot(f'{tag}-s{i}-middle')
+        key(*['DPAD_DOWN'] * 3, wait=0.3); shot(f'{tag}-s{i}-lower')
         key('BACK', wait=2)
+        if any(n.get('text') == title for n in nodes()) and not any(n.get('text') == 'Providers' for n in nodes()):
+            key('BACK', wait=2)
     tap('Done', wait=3); stay()
 
 def player(tag):
