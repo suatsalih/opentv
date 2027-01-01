@@ -143,6 +143,7 @@ fun GuidePreview(
             if (previewPlayer != null && row != null) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
+                    onRelease = { it.player = null },
                     factory = { ctx ->
                         PlayerView(ctx).apply {
                             useController = false

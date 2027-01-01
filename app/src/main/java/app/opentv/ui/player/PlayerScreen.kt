@@ -168,9 +168,10 @@ fun PlayerScreen(
     val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val subtitlesDefault by settings.subtitlesEnabled.collectAsState()
     // The same player the guide preview uses, so going full screen doesn't reconnect.
+    val owner = remember { Any() }
     val controller = remember {
         LivePlayback.acquire(context).also {
-            LivePlayback.handingOver = false
+            LivePlayback.claim(owner)
             it.browsing = false
             it.player.volume = 1f
             it.setSubtitlesEnabled(settings.subtitlesEnabled.value)
@@ -180,11 +181,16 @@ fun PlayerScreen(
     val tracks by controller.tracks.collectAsState()
     // The resolution actually being decoded, for the banner. A channel's name can promise more
     // than the stream delivers.
+    var paused by remember { mutableStateOf(false) }
     var videoSize by remember { mutableStateOf(controller.player.videoSize) }
     DisposableEffect(controller) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) {
                 videoSize = size
+            }
+            // A headset, remote or voice "pause" reaches the player directly: keep the bar in step.
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                paused = !playWhenReady
             }
         }
         controller.player.addListener(listener)
@@ -205,6 +211,7 @@ fun PlayerScreen(
         onDispose {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             view.keepScreenOn = false
+            LivePlayback.handBack(owner)
             LivePlayback.release()
             scope.cancel()
         }
@@ -222,7 +229,6 @@ fun PlayerScreen(
     var pendingTitle by remember { mutableStateOf<String?>(null) }
     // Digits typed on the remote accumulate here, then jump to that channel number after a beat.
     var numberEntry by remember { mutableStateOf("") }
-    var paused by remember { mutableStateOf(false) }
     // Automatic fallback: copies already tried for the channel on screen, what was last tuned,
     // and the brief note saying what happened.
     val tried = remember { mutableSetOf<Long>() }
@@ -465,6 +471,7 @@ fun PlayerScreen(
         if (wait > 0) delay(wait)
         SleepTimer.clear()
         controller.stop()
+        LivePlayback.handBack(owner)
         onBack()
     }
 
@@ -475,7 +482,7 @@ fun PlayerScreen(
         val textChosen = tracks.groups.any { g ->
             g.type == C.TRACK_TYPE_TEXT && (0 until g.length).any { g.isTrackSelected(it) }
         }
-        if (subtitlesDefault && hasText && !textChosen) controller.setSubtitlesEnabled(true)
+        if (LivePlayback.ownedBy(owner) && subtitlesDefault && hasText && !textChosen) controller.setSubtitlesEnabled(true)
     }
 
     // Auto-hide the bar after a few seconds — but never while paused or with a picker open.
@@ -519,7 +526,7 @@ fun PlayerScreen(
         wasUpright = now
         if (turnedUpright) {
             tuneJob?.cancel()
-            LivePlayback.handingOver = true
+            LivePlayback.handBack(owner)
             onBack()
         }
     }
@@ -531,7 +538,7 @@ fun PlayerScreen(
             controlsVisible -> controlsVisible = false
             else -> {
                 tuneJob?.cancel()
-                LivePlayback.handingOver = true
+                LivePlayback.handBack(owner)
                 onBack()
             }
         }
@@ -619,6 +626,7 @@ fun PlayerScreen(
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
+            onRelease = { it.player = null },
             factory = { ctx ->
                 videoView(ctx, settings.vividPicture.value).apply {
                     player = controller.player

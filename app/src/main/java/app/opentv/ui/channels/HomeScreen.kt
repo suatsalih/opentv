@@ -115,6 +115,8 @@ import kotlinx.coroutines.launch
  * lines say so honestly instead of going quietly stale.
  */
 @kotlin.OptIn(ExperimentalLayoutApi::class)
+private const val EMPTY_GUIDE_GRACE_MILLIS = 1500L
+
 @Composable
 fun HomeScreen(
     isTelevision: Boolean,
@@ -225,13 +227,7 @@ fun HomeScreen(
     // One muted player, shared with full screen so the picture carries straight across. It only ever decodes while the guide is the foreground screen,
     // and full screen takes over this same player, so the box never runs two decoders at
     // once — the thing that used to lock up cheap sticks.
-    val previewController = remember {
-        LivePlayback.acquire(context).also {
-            it.browsing = true
-            it.player.volume = 0f
-            it.setSubtitlesEnabled(false)
-        }
-    }
+    val previewController = remember { LivePlayback.acquire(context) }
     DisposableEffect(Unit) {
         onDispose { LivePlayback.release() }
     }
@@ -244,7 +240,6 @@ fun HomeScreen(
         PlaybackQueue.items = rows.map {
             PlaybackQueue.Item(it.primary.id, it.primary.shownName, it.primary.logoUrl, it.primary.number)
         }
-        LivePlayback.handingOver = true
         onPlayChannel(channel)
     }
     fun requestLive(channel: Channel) {
@@ -252,15 +247,19 @@ fun HomeScreen(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    var screenResumed by remember { mutableStateOf(true) }
+    // Not assumed: a guide composed underneath the player, or fading back in, isn't resumed yet.
+    var screenResumed by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> screenResumed = true
                 Lifecycle.Event.ON_PAUSE -> {
                     screenResumed = false
-                    if (!LivePlayback.handingOver) previewController.stop()
+                    if (!LivePlayback.fullScreen) previewController.stop()
                 }
+                Lifecycle.Event.ON_STOP -> if (!LivePlayback.fullScreen) previewController.stop()
                 else -> Unit
             }
         }
@@ -280,9 +279,14 @@ fun HomeScreen(
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
-    // Preview audio follows the setting; muted by default so browsing stays quiet.
-    LaunchedEffect(previewSound) {
-        previewController.player.volume = if (previewSound) 1f else 0f
+    // Take the shared player back once the guide is in front: quiet unless asked, no captions,
+    // and no media session.
+    LaunchedEffect(previewSound, screenResumed, LivePlayback.fullScreen) {
+        if (screenResumed && !LivePlayback.fullScreen) {
+            previewController.browsing = true
+            previewController.setSubtitlesEnabled(false)
+            previewController.player.volume = if (previewSound) 1f else 0f
+        }
     }
 
     // Tune the preview to the highlighted channel, so it follows the d-pad as you browse — the
@@ -293,17 +297,22 @@ fun HomeScreen(
     // Which group the preview last tuned in. Picking a new group is a deliberate choice, so its first
     // channel tunes at once; only d-pad browsing within a group is debounced.
     var tunedGroup by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
-    LaunchedEffect(highlightedRow?.key, previewEnabled, screenResumed, recordingActive) {
+    LaunchedEffect(highlightedRow?.key, previewEnabled, screenResumed, recordingActive, LivePlayback.fullScreen) {
         val row = highlightedRow
-        // Mid hand-over (or the guide still loading after one) the stream is left alone.
-        if (LivePlayback.handingOver && previewEnabled && !recordingActive && (!screenResumed || row == null)) {
-            return@LaunchedEffect
-        }
-        if (!previewEnabled || !screenResumed || recordingActive || row == null) {
+        // Full screen has the player: hands off.
+        if (LivePlayback.fullScreen) return@LaunchedEffect
+        if (!previewEnabled || recordingActive) {
             previewController.stop()
             return@LaunchedEffect
         }
-        LivePlayback.handingOver = false
+        // Fading in or out; leaving for anywhere else stops it from the lifecycle observer.
+        if (!screenResumed) return@LaunchedEffect
+        if (row == null) {
+            // Give the channel list a moment to load; if there really is nothing, stop.
+            delay(EMPTY_GUIDE_GRACE_MILLIS)
+            previewController.stop()
+            return@LaunchedEffect
+        }
         val channel = row.primary
         // The sources are already in memory; only ask the database before they've arrived.
         val source = sources.firstOrNull { it.id == channel.sourceId }
@@ -463,7 +472,12 @@ fun HomeScreen(
                     onWatch = { highlightedRow?.let { goFullscreen(it.primary) } },
                     onRefresh = onRefresh,
                     onAddSource = onAddSource,
-                    previewPlayer = if (previewEnabled && !recordingActive) previewController.player else null,
+                    // No view while full screen has the player, so a fresh one attaches on the way back.
+                    previewPlayer = if (previewEnabled && !recordingActive && !LivePlayback.fullScreen) {
+                        previewController.player
+                    } else {
+                        null
+                    },
                     isRecording = highlightedRow?.primary?.id?.let { id ->
                         activeRecordings.any { it.channelId == id }
                     } == true,
@@ -949,15 +963,11 @@ private fun QualityChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
-    FitText(
-        text = label,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        fit = focused,
-        modifier = modifier
+    val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    // Focus and click sit on the box: on the text itself they were lost when it changed on focus.
+    Box(
+        modifier
             .onFocusChanged { focused = it.isFocused }
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
@@ -967,7 +977,17 @@ private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit, mod
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 13.dp),
-    )
+    ) {
+        FitText(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = content,
+            maxLines = 1,
+            fit = focused,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable

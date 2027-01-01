@@ -99,8 +99,20 @@ class PlayerController(
     private val switchDebounceMillis: Long
         get() = if (preview || browsing) PREVIEW_SWITCH_DEBOUNCE_MILLIS else SWITCH_DEBOUNCE_MILLIS
 
-    /** True while the guide preview is using this player, for the calmer channel-surf debounce. */
+    /**
+     * True while the guide preview is using this player: calmer channel-surf debounce, and no
+     * media session, so a headset button can't freeze a preview that has no controls.
+     */
     var browsing = false
+        set(value) {
+            field = value
+            if (value) {
+                mediaSession?.release()
+                mediaSession = null
+            } else if (mediaSession == null) {
+                mediaSession = newSession()
+            }
+        }
 
     /** The live address the player is actually loaded with. */
     private var loadedUrl: String? = null
@@ -221,6 +233,8 @@ class PlayerController(
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled)
             .build()
     }
+
+    private val appContext = context.applicationContext
 
     val player: ExoPlayer = ExoPlayer.Builder(
         context,
@@ -658,9 +672,10 @@ class PlayerController(
      * Tells Android what is playing, so headset and media buttons, voice "pause" and the system's
      * now-playing controls reach the player. The muted guide preview stays out of it.
      */
-    private val mediaSession: MediaSession? =
-        if (preview) null
-        else MediaSession.Builder(context, player).setId("opentv-${sessionIds.incrementAndGet()}").build()
+    private var mediaSession: MediaSession? = if (preview) null else newSession()
+
+    private fun newSession(): MediaSession =
+        MediaSession.Builder(appContext, player).setId("opentv-${sessionIds.incrementAndGet()}").build()
 
     fun release() {
         mediaSession?.release()

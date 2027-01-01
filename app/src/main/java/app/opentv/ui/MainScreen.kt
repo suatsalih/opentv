@@ -290,7 +290,7 @@ private fun NavRail(
     // A phone on its side is far shorter than the menu: tighten it (and let it scroll) so
     // Search, Profiles and the Settings cog at the bottom never fall off the screen.
     BoxWithConstraints(modifier.fillMaxHeight()) {
-    val compact = maxHeight < 500.dp
+    val compact = maxHeight < 470.dp
     val showLogo = maxHeight >= 420.dp
     Column(
         Modifier

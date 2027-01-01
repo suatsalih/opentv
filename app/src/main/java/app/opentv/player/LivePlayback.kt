@@ -5,6 +5,9 @@
  */
 package app.opentv.player
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.content.Context
 import app.opentv.core.ServiceLocator
 import kotlinx.coroutines.CoroutineScope
@@ -24,8 +27,23 @@ object LivePlayback {
     private var scope: CoroutineScope? = null
     private var users = 0
 
-    /** Set while one live screen passes the picture to the other, so the leaving one keeps it playing. */
-    var handingOver = false
+    /**
+     * The full-screen player that currently owns the picture, if any. While it does, the guide
+     * neither tunes nor stops the player. Compose state, so the guide reacts when it gets it back.
+     */
+    private var fullScreenOwner by mutableStateOf<Any?>(null)
+    val fullScreen: Boolean get() = fullScreenOwner != null
+
+    fun claim(owner: Any) {
+        fullScreenOwner = owner
+    }
+
+    /** Only the current owner can give it up, so a screen fading out can't undo its successor. */
+    fun handBack(owner: Any) {
+        if (fullScreenOwner === owner) fullScreenOwner = null
+    }
+
+    fun ownedBy(owner: Any) = fullScreenOwner === owner
 
     fun acquire(context: Context): PlayerController {
         users++
@@ -45,7 +63,7 @@ object LivePlayback {
     fun release() {
         if (--users > 0) return
         users = 0
-        handingOver = false
+        fullScreenOwner = null
         controller?.release()
         controller = null
         scope?.cancel()
