@@ -149,6 +149,8 @@ def search(tag):
     if tap('Search', wait=4):
         shot(tag + '-search'); key('BACK', wait=2); key('BACK', wait=2); stay()
 
+rotate(1); stay(); shot('land-home')
+sys.exit()
 player('port' if kind == 'phone' else 'tv')
 settings_tour('main')
 search('main')

@@ -5,6 +5,8 @@
  */
 package app.opentv.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -92,6 +94,9 @@ enum class Tab(val labelRes: Int, val icon: ImageVector) {
 
 private val RAIL_COLLAPSED = 76.dp
 private val RAIL_EXPANDED = 236.dp
+
+/** Space kept between the tabs and the bottom group when the screen is short. */
+private val COMPACT_RAIL_GAP = 24.dp
 
 @Composable
 fun MainScreen(
@@ -287,11 +292,16 @@ private fun NavRail(
         label = "railWidth",
     )
 
-    // A phone on its side is far shorter than the menu: tighten it (and let it scroll) so
-    // Search, Profiles and the Settings cog at the bottom never fall off the screen.
+    // Same shape at any height: tabs at the top; Search, Profiles and Settings at the bottom. On a
+    // short screen (a phone on its side) the entries take whatever height there is, up to full
+    // size, and the menu scrolls if even that isn't enough.
     BoxWithConstraints(modifier.fillMaxHeight()) {
     val compact = maxHeight < 470.dp
-    val showLogo = maxHeight >= 420.dp
+    val showLogo = maxHeight >= 360.dp
+    val entries = tabs.size + 3
+    val spare = maxHeight - COMPACT_RAIL_GAP - 8.dp - (if (showLogo) 50.dp else 0.dp)
+    val entryPadding = if (compact) ((spare / entries - 24.dp) / 2).coerceIn(6.dp, 12.dp) else 12.dp
+    val railHeight = maxHeight
     Column(
         Modifier
             .width(width)
@@ -299,10 +309,11 @@ private fun NavRail(
             .background(MaterialTheme.colorScheme.background)
             .focusGroup()
             .onFocusChanged { expanded = it.hasFocus }
-            .then(if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .then(if (compact) Modifier.verticalScroll(rememberScrollState()).heightIn(min = railHeight) else Modifier)
             .padding(vertical = if (compact) 4.dp else 16.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 4.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
+      Column(verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 4.dp)) {
         // Brand: the logo mark alone when collapsed, the mark + "OpenTV" wordmark when open. The
         // name stays on purpose — it's what people search for.
         if (showLogo) Row(
@@ -328,15 +339,15 @@ private fun NavRail(
         if (!compact) Spacer(Modifier.height(8.dp))
 
         tabs.forEach { t ->
-            RailItem(t.icon, stringResource(t.labelRes), expanded, current == t, compact) { onSelect(t) }
+            RailItem(t.icon, stringResource(t.labelRes), expanded, current == t, entryPadding) { onSelect(t) }
         }
+      }
 
-        // Pushes the bottom group down; a scrolling (compact) menu has no spare height to share.
-        if (!compact) Spacer(Modifier.weight(1f))
-
-        RailItem(Icons.Outlined.Search, stringResource(R.string.nav_search), expanded, false, compact, onOpenSearch)
-        RailItem(Icons.Outlined.Person, activeProfileName, expanded, false, compact, onOpenProfiles)
-        RailItem(Icons.Outlined.Settings, stringResource(R.string.nav_settings), expanded, false, compact, onOpenSettings)
+      Column(verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 4.dp)) {
+        RailItem(Icons.Outlined.Search, stringResource(R.string.nav_search), expanded, false, entryPadding, onOpenSearch)
+        RailItem(Icons.Outlined.Person, activeProfileName, expanded, false, entryPadding, onOpenProfiles)
+        RailItem(Icons.Outlined.Settings, stringResource(R.string.nav_settings), expanded, false, entryPadding, onOpenSettings)
+      }
     }
     }
 }
@@ -347,7 +358,7 @@ private fun RailItem(
     label: String,
     expanded: Boolean,
     selected: Boolean,
-    compact: Boolean,
+    verticalPadding: Dp,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -368,7 +379,7 @@ private fun RailItem(
             .background(bg)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 12.dp),
+            .padding(horizontal = 14.dp, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = label, tint = tint)

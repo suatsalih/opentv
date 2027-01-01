@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.10
+
+- On a phone held sideways the menu is laid out as it is upright: full spacing, with Search,
+  Profiles and Settings at the bottom.
+
 ## 0.12.9
 
 - **Faster cursor on TVs.** Guide cells take one press each, side menus open at once, and only the

@@ -22,7 +22,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: tv, target: android-tv, arch: x86, profile: tv_1080p}
           - {kind: phone, target: default, arch: x86_64, profile: pixel_6}
     steps:
       - uses: actions/checkout@v4
