@@ -114,9 +114,9 @@ import kotlinx.coroutines.launch
  * permanent, glanceable health indicator for the guide: when the EPG stops updating, these
  * lines say so honestly instead of going quietly stale.
  */
-@kotlin.OptIn(ExperimentalLayoutApi::class)
 private const val EMPTY_GUIDE_GRACE_MILLIS = 1500L
 
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     isTelevision: Boolean,
