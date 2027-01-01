@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.11
+
+- Leaving full screen shows the whole home page at once, not the preview box first.
+
 ## 0.12.10
 
 - On a phone held sideways the menu is laid out as it is upright: full spacing, with Search,

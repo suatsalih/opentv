@@ -50,6 +50,8 @@ h = functools.partial(Logged, directory='www')
 srv = http.server.ThreadingHTTPServer(('0.0.0.0', 8000), h)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
+for l in sh('shell', 'pm', 'list', 'packages').decode().split():
+    if 'opentv' in l: sh('uninstall', l.split(':')[1])
 sh('install', '-r', '-g', sys.argv[2])
 pkg = [l.split(':')[1] for l in sh('shell', 'pm', 'list', 'packages').decode().split() if 'opentv' in l][0]
 for s in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'):
@@ -149,7 +151,21 @@ def search(tag):
     if tap('Search', wait=4):
         shot(tag + '-search'); key('BACK', wait=2); key('BACK', wait=2); stay()
 
-rotate(1); stay(); shot('land-home')
+
+# Film leaving full screen, with animations on as on a real phone.
+for s in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'):
+    sh('shell', 'settings', 'put', 'global', s, '1')
+def film(name, act):
+    rec = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '9', '/sdcard/f.mp4'])
+    time.sleep(3.5); act(); rec.wait(); time.sleep(1)
+    sh('pull', '/sdcard/f.mp4', f'shots/{name}.mp4')
+    subprocess.run(f'ffmpeg -loglevel error -y -ss 2 -t 5 -i shots/{name}.mp4 -vf "fps=12,scale=-2:150,tile=10x6" -frames:v 1 shots/{name}.png', shell=True)
+rotate(1); stay(); tap('Watch', wait=10); shot('full')
+film('rotate', lambda: sh('shell', 'settings', 'put', 'system', 'user_rotation', '0'))
+shot('after-rotate')
+rotate(1); stay(); tap('Watch', wait=10)
+film('back', lambda: (key('BACK', wait=0.5), key('BACK', wait=0.1)))
+shot('after-back')
 sys.exit()
 player('port' if kind == 'phone' else 'tv')
 settings_tour('main')

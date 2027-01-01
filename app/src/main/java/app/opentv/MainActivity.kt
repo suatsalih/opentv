@@ -5,6 +5,12 @@
  */
 package app.opentv
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedContentTransitionScope
 import app.opentv.ui.CrashScreen
 import app.opentv.core.CrashReport
 import android.app.PictureInPictureParams
@@ -283,6 +289,18 @@ private fun NavGraphBuilder.screen(route: String, content: @Composable (NavBackS
     }
 }
 
+private const val SCREEN_FADE_MILLIS = 250
+
+/**
+ * True when either side of a screen change is a player. Video isn't drawn by Compose, so it can't
+ * fade: the guide's preview box used to sit on the full-screen picture while the rest of the page
+ * faded in around it. These changes cut straight across instead.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.involvesVideo(): Boolean =
+    listOf(initialState, targetState).any {
+        it.destination.route == Routes.PLAYER || it.destination.route == Routes.VOD_PLAYER
+    }
+
 @Composable
 private fun OpenTvApp(isTelevision: Boolean) {
     val navController = rememberNavController()
@@ -362,7 +380,12 @@ private fun OpenTvApp(isTelevision: Boolean) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        NavHost(navController = navController, startDestination = start) {
+        NavHost(
+            navController = navController,
+            startDestination = start,
+            enterTransition = { if (involvesVideo()) EnterTransition.None else fadeIn(tween(SCREEN_FADE_MILLIS)) },
+            exitTransition = { if (involvesVideo()) ExitTransition.None else fadeOut(tween(SCREEN_FADE_MILLIS)) },
+        ) {
             screen(Routes.ADD_SOURCE) {
                 AddSourceScreen(
                     viewModel = sourcesViewModel,
