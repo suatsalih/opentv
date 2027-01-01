@@ -5,6 +5,9 @@
  */
 package app.opentv.ui.player
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.Image
 import app.opentv.player.LivePlayback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -172,6 +175,7 @@ fun PlayerScreen(
     val controller = remember {
         LivePlayback.acquire(context).also {
             LivePlayback.claim(owner)
+            LivePlayback.lastFrame = null
             it.browsing = false
             it.player.volume = 1f
             it.setSubtitlesEnabled(settings.subtitlesEnabled.value)
@@ -510,6 +514,24 @@ fun PlayerScreen(
     // and only leaves the player once nothing is on screen. From immersive it's a single press out,
     // so it never traps you, but it also no longer throws you all the way to the guide just because
     // you wanted to dismiss the bar.
+    // Back to the guide. The last picture goes along, drawn over the video here and in the preview
+    // box there, so neither shows a blank while the player moves between them.
+    var playerView by remember { mutableStateOf<PlayerView?>(null) }
+    var exitFrame by remember { mutableStateOf<ImageBitmap?>(null) }
+    var leaving by remember { mutableStateOf(false) }
+    fun leaveToGuide() {
+        if (leaving) return
+        leaving = true
+        tuneJob?.cancel()
+        scope.launch {
+            val frame = if (state is PlayerController.State.Playing) grabFrame(playerView) else null
+            exitFrame = frame
+            LivePlayback.lastFrame = frame
+            LivePlayback.handBack(owner)
+            onBack()
+        }
+    }
+
     // Phones: turning from landscape to portrait leaves full screen and returns to the guide with
     // its preview. Only the turn counts, so opening a channel while upright stays full screen.
     // The shape is measured from the player itself: the reported orientation goes stale when an
@@ -524,11 +546,7 @@ fun PlayerScreen(
         if (pip) return@LaunchedEffect
         val turnedUpright = wasUpright == false && now
         wasUpright = now
-        if (turnedUpright) {
-            tuneJob?.cancel()
-            LivePlayback.handBack(owner)
-            onBack()
-        }
+        if (turnedUpright) leaveToGuide()
     }
 
     BackHandler {
@@ -536,11 +554,7 @@ fun PlayerScreen(
             channelListVisible -> channelListVisible = false
             panel != Panel.NONE -> panel = Panel.NONE
             controlsVisible -> controlsVisible = false
-            else -> {
-                tuneJob?.cancel()
-                LivePlayback.handBack(owner)
-                onBack()
-            }
+            else -> leaveToGuide()
         }
     }
 
@@ -637,10 +651,23 @@ fun PlayerScreen(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
+                    playerView = this
                 }
             },
             update = { it.resizeMode = resizeMode },
         )
+        exitFrame?.let {
+            Image(
+                bitmap = it,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().background(Color.Black),
+                contentScale = when (resizeMode) {
+                    AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> ContentScale.Crop
+                    AspectRatioFrameLayout.RESIZE_MODE_FILL -> ContentScale.FillBounds
+                    else -> ContentScale.Fit
+                },
+            )
+        }
 
         // The channel number as you type it, top-right, until it resolves.
         if (numberEntry.isNotEmpty() && !inPip) {

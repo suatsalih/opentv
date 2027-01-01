@@ -5,6 +5,8 @@
  */
 package app.opentv
 
+import androidx.lifecycle.Lifecycle
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.tween
@@ -232,6 +234,11 @@ class MainActivity : ComponentActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         app.opentv.core.PipState.setInPip(isInPictureInPictureMode)
+        // Leaving the floating window while stopped means it was dismissed, not expanded: that is
+        // the viewer closing the app.
+        if (!isInPictureInPictureMode && lifecycle.currentState == Lifecycle.State.CREATED) {
+            finishAndRemoveTask()
+        }
     }
 
     companion object {
@@ -385,7 +392,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 when {
                     !involvesVideo() -> fadeOut(tween(SCREEN_FADE_MILLIS))
                     // The player stays up just long enough for the page beneath to be drawn.
-                    initialState.destination.route in VIDEO_ROUTES -> fadeOut(tween(PLAYER_EXIT_MILLIS))
+                    initialState.destination.route in VIDEO_ROUTES -> fadeOut(snap(PLAYER_EXIT_MILLIS))
                     else -> ExitTransition.None
                 }
             },

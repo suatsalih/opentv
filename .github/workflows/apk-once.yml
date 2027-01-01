@@ -22,11 +22,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: phone, target: default, arch: x86_64, profile: pixel_6}
+          - {ver: new, kind: phone, target: default, arch: x86_64, profile: pixel_6}
+          - {ver: old, kind: phone, target: default, arch: x86_64, profile: pixel_6}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: {name: debug-apk, path: apk}
+        with: {name: debug-apk, path: apk, run-id: "${{ matrix.ver == 'old' && '53073420429' || github.run_id }}", github-token: '${{ github.token }}'}
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -42,4 +43,4 @@ jobs:
             python3 .github/tmp/shots.py phone "$(ls apk/*.apk | head -1)"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'shots-${{ matrix.kind }}', path: shots, retention-days: 1}
+        with: {name: 'shots-${{ matrix.ver }}', path: shots, retention-days: 1}

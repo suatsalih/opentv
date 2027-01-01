@@ -156,7 +156,7 @@ def search(tag):
 for s in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'):
     sh('shell', 'settings', 'put', 'global', s, '1')
 def film(name, act):
-    rec = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '9', '/sdcard/f.mp4'])
+    rec = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '13', '/sdcard/f.mp4'])
     time.sleep(3.5); act(); rec.wait(); time.sleep(1)
     sh('pull', '/sdcard/f.mp4', f'shots/{name}.mp4')
     subprocess.run(f'ffmpeg -loglevel error -y -ss 2 -t 5 -i shots/{name}.mp4 -vf "fps=12,scale=-2:150,tile=10x6" -frames:v 1 shots/{name}.png', shell=True)
@@ -166,6 +166,46 @@ shot('after-rotate')
 rotate(1); stay(); tap('Watch', wait=10)
 film('back', lambda: (key('BACK', wait=0.5), key('BACK', wait=0.1)))
 shot('after-back')
+
+rotate(0)
+out = open('shots/closing.txt', 'w')
+def launch():
+    sh('shell', 'am', 'start', '-n', pkg + '/app.opentv.MainActivity'); time.sleep(8); tap('Not now') if any(n.get('text') == 'Not now' for n in nodes()) else None
+def report(name):
+    for wait in (4, 25):
+        time.sleep(wait)
+        pid = sh('shell', 'pidof', pkg).decode().strip()
+        proc = [l.strip() for l in sh('shell', 'dumpsys', 'activity', 'processes', pkg).decode().splitlines() if 'curProcState' in l or 'Proc #' in l or ' oom' in l][:3]
+        sess = sh('shell', 'dumpsys', 'media_session').decode().count('package=' + pkg)
+        out.write(f'{name} +{wait}s pid={pid or "none"} sessions={sess} {proc}\n')
+    shot('close-' + name)
+def watch():
+    tap('101 \u00b7 BBC One', wait=8)
+def swipe_away():
+    sh('shell', 'input', 'keyevent', 'KEYCODE_APP_SWITCH'); time.sleep(3); shot('recents')
+    sh('shell', 'input', 'swipe', '540', '1100', '540', '100', '200'); time.sleep(1)
+sh('logcat', '-b', 'events', '-c')
+for name in ('leave', 'swipe-guide', 'swipe-full', 'pip-dismiss'):
+    launch()
+    if name == 'leave':
+        stay(); key('BACK', wait=2); tap('Leave', wait=0)
+    elif name == 'swipe-guide':
+        swipe_away()
+    elif name == 'swipe-full':
+        watch(); shot('full-before-swipe'); swipe_away()
+    else:
+        watch(); key('HOME', wait=4); shot('pip')
+        txt = sh('shell', 'cmd', 'activity', 'stack', 'list').decode()
+        m = [re.findall(r'-?\d+', l.split('bounds=')[1].split(' ')[0]) for l in txt.splitlines() if 'pinned' in l and 'bounds=' in l] or \
+            [re.findall(r'-?\d+', l.split('bounds=')[1].split(' ')[0]) for l in txt.splitlines() if l.startswith('Stack') and 'bounds=[0,0]' not in l and 'bounds=' in l]
+        out.write(f'pip bounds {m}\n')
+        if m:
+            x = (int(m[0][0]) + int(m[0][2])) // 2; y = (int(m[0][1]) + int(m[0][3])) // 2
+            sh('shell', 'input', 'draganddrop', str(x), str(y), '540', '2250', '1500')
+    report(name)
+out.write(sh('logcat', '-d', '-b', 'events', '-s', 'am_proc_start', 'am_proc_died', 'am_kill', 'am_finish_activity', 'am_destroy_activity').decode())
+out.close()
+open('shots/%s-log.txt' % kind, 'wb').write(sh('logcat', '-d', '-s', 'AndroidRuntime:E'))
 sys.exit()
 player('port' if kind == 'phone' else 'tv')
 settings_tour('main')

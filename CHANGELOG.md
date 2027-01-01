@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.12
+
+- No blank flash when full screen returns to the preview: the last picture stays until video resumes.
+- Closing the floating window closes the app, and background refreshes no longer leave it running.
+
 ## 0.12.11
 
 - Leaving full screen shows the whole home page at once, not the preview box first.

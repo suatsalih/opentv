@@ -17,6 +17,7 @@ import kotlin.system.exitProcess
 object AppExit {
 
     private const val DELAY_MILLIS = 500L
+    private const val AFTER_WORK_MILLIS = 3_000L
     private val handler by lazy { Handler(Looper.getMainLooper()) }
 
     private var activities = 0
@@ -57,7 +58,19 @@ object AppExit {
     @Synchronized
     fun release() {
         holds--
+        // Android woke the app just for this alarm: nothing needs it afterwards.
+        if (activities == 0) closed = true
         schedule()
+    }
+
+    /**
+     * A background refresh has finished. If the app isn't open it was started only for that, so it
+     * ends too, after a moment for the result to be recorded.
+     */
+    @Synchronized
+    fun backgroundWorkDone() {
+        if (activities == 0) closed = true
+        if (mayEnd()) handler.postDelayed(end, AFTER_WORK_MILLIS)
     }
 
     @Synchronized

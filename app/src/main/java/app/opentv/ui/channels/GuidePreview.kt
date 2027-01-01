@@ -5,6 +5,16 @@
  */
 package app.opentv.ui.channels
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.media3.common.Player
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import app.opentv.ui.theme.FitText
 import app.opentv.ui.theme.AutoScroll
@@ -74,6 +84,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private const val FRAME_SETTLE_MILLIS = 60L
+private const val FRAME_HOLD_MAX_MILLIS = 2500L
+
 /**
  * The detail pane at the top of the guide.
  *
@@ -102,6 +115,9 @@ fun GuidePreview(
     onRefresh: () -> Unit,
     onAddSource: () -> Unit,
     previewPlayer: ExoPlayer?,
+    /** Full screen's last picture, shown over the box until the preview has drawn its own. */
+    heldFrame: ImageBitmap? = null,
+    onFrameShown: () -> Unit = {},
     isRecording: Boolean = false,
     onRecord: () -> Unit = {},
     dayLabel: String = "",
@@ -160,9 +176,30 @@ fun GuidePreview(
                     update = { it.player = previewPlayer },
                 )
             }
+            if (heldFrame != null && row != null) {
+                Image(
+                    bitmap = heldFrame,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().background(Color.Black),
+                    contentScale = ContentScale.Fit,
+                )
+                val shown by rememberUpdatedState(onFrameShown)
+                val scope = rememberCoroutineScope()
+                DisposableEffect(previewPlayer) {
+                    val listener = object : Player.Listener {
+                        override fun onRenderedFirstFrame() {
+                            // Rendered, but a beat away from the screen.
+                            scope.launch { delay(FRAME_SETTLE_MILLIS); shown() }
+                        }
+                    }
+                    previewPlayer?.addListener(listener)
+                    onDispose { previewPlayer?.removeListener(listener) }
+                }
+                LaunchedEffect(heldFrame) { delay(FRAME_HOLD_MAX_MILLIS); shown() }
+            }
 
             if (row != null) {
-                if (previewPlayer != null) {
+                if (previewPlayer != null || heldFrame != null) {
                     Text(
                         stringResource(R.string.guide_live_badge),
                         style = MaterialTheme.typography.labelSmall,

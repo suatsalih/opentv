@@ -5,6 +5,7 @@
  */
 package app.opentv.player
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -40,6 +41,12 @@ object LivePlayback {
      */
     val pendingFullScreen = Any()
 
+    /**
+     * The last picture full screen showed. It covers the preview box until the preview's own video
+     * has drawn, so the change never shows a blank box.
+     */
+    var lastFrame by mutableStateOf<ImageBitmap?>(null)
+
     fun claim(owner: Any) {
         fullScreenOwner = owner
     }
@@ -70,6 +77,7 @@ object LivePlayback {
         if (--users > 0) return
         users = 0
         fullScreenOwner = null
+        lastFrame = null
         controller?.release()
         controller = null
         scope?.cancel()

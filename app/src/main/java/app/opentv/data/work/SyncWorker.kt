@@ -5,6 +5,7 @@
  */
 package app.opentv.data.work
 
+import app.opentv.core.AppExit
 import android.content.Context
 import android.util.Log
 import androidx.work.Constraints
@@ -32,7 +33,13 @@ class SyncWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = try {
+        sync()
+    } finally {
+        AppExit.backgroundWorkDone()
+    }
+
+    private suspend fun sync(): Result {
         val graph = ServiceLocator.get(applicationContext)
         val now = System.currentTimeMillis()
         val sources = graph.sourceRepository.enabled()

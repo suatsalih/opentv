@@ -486,6 +486,8 @@ fun HomeScreen(
                     } else {
                         null
                     },
+                    heldFrame = if (previewEnabled && !recordingActive) LivePlayback.lastFrame else null,
+                    onFrameShown = { LivePlayback.lastFrame = null },
                     isRecording = highlightedRow?.primary?.id?.let { id ->
                         activeRecordings.any { it.channelId == id }
                     } == true,
