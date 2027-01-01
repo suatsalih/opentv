@@ -291,15 +291,12 @@ private fun NavGraphBuilder.screen(route: String, content: @Composable (NavBackS
 
 private const val SCREEN_FADE_MILLIS = 250
 
-/**
- * True when either side of a screen change is a player. Video isn't drawn by Compose, so it can't
- * fade: the guide's preview box used to sit on the full-screen picture while the rest of the page
- * faded in around it. These changes cut straight across instead.
- */
+private const val PLAYER_EXIT_MILLIS = 120
+private val VIDEO_ROUTES = setOf(Routes.PLAYER, Routes.VOD_PLAYER)
+
+/** True when either side of a screen change is a player. Video can't fade, so these cut across. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.involvesVideo(): Boolean =
-    listOf(initialState, targetState).any {
-        it.destination.route == Routes.PLAYER || it.destination.route == Routes.VOD_PLAYER
-    }
+    initialState.destination.route in VIDEO_ROUTES || targetState.destination.route in VIDEO_ROUTES
 
 @Composable
 private fun OpenTvApp(isTelevision: Boolean) {
@@ -384,7 +381,14 @@ private fun OpenTvApp(isTelevision: Boolean) {
             navController = navController,
             startDestination = start,
             enterTransition = { if (involvesVideo()) EnterTransition.None else fadeIn(tween(SCREEN_FADE_MILLIS)) },
-            exitTransition = { if (involvesVideo()) ExitTransition.None else fadeOut(tween(SCREEN_FADE_MILLIS)) },
+            exitTransition = {
+                when {
+                    !involvesVideo() -> fadeOut(tween(SCREEN_FADE_MILLIS))
+                    // The player stays up just long enough for the page beneath to be drawn.
+                    initialState.destination.route in VIDEO_ROUTES -> fadeOut(tween(PLAYER_EXIT_MILLIS))
+                    else -> ExitTransition.None
+                }
+            },
         ) {
             screen(Routes.ADD_SOURCE) {
                 AddSourceScreen(

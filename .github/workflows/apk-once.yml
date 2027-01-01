@@ -27,8 +27,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {name: debug-apk, path: apk}
-      - uses: actions/download-artifact@v4
-        with: {name: debug-apk, path: oldapk, run-id: 53068740656, github-token: '${{ github.token }}'}
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -42,9 +40,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             python3 .github/tmp/shots.py phone "$(ls apk/*.apk | head -1)"
-            mv shots new && adb shell settings put system user_rotation 0
-            python3 .github/tmp/shots.py phone "$(ls oldapk/*.apk | head -1)"
-            mv new shots/new
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'shots-${{ matrix.kind }}', path: shots, retention-days: 1}

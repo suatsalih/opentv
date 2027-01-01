@@ -477,8 +477,11 @@ fun HomeScreen(
                     onWatch = { highlightedRow?.let { goFullscreen(it.primary) } },
                     onRefresh = onRefresh,
                     onAddSource = onAddSource,
-                    // No view while full screen has the player, so a fresh one attaches on the way back.
-                    previewPlayer = if (previewEnabled && !recordingActive && !LivePlayback.fullScreen) {
+                    // Attached only once this page is fully in front. Video shows through whatever is
+                    // above it, so attaching earlier put the preview box on top of full screen.
+                    previewPlayer = if (
+                        previewEnabled && !recordingActive && screenResumed && !LivePlayback.fullScreen
+                    ) {
                         previewController.player
                     } else {
                         null
